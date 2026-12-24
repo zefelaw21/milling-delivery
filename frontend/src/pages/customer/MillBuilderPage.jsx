@@ -13,6 +13,7 @@ import {
   Trash2,
   AlertCircle,
   Loader2,
+  X,
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -232,13 +233,13 @@ export default function MillBuilderPage() {
   };
 
   const summaryContent = (isMobileReview = false) => (
-    <div className="space-y-5">
-      <div className="flex items-start justify-between gap-2 border-b border-stone-100 pb-4">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-wheat-700">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-wheat-700">
             {t('orderSummary')}
           </p>
-          <h3 className="mt-1 text-xl font-extrabold text-espresso">
+          <h3 className="mt-0.5 text-lg font-extrabold text-espresso">
             {selectedProduct
               ? localizedText(selectedProduct.name, selectedProduct.nameAm)
               : t('selectAProduct')}
@@ -248,7 +249,7 @@ export default function MillBuilderPage() {
           <button
             type="button"
             onClick={() => goToMobileStep(1)}
-            className="inline-flex items-center gap-1 rounded-full border border-stone-200 px-2.5 py-1 text-[11px] font-bold text-stone-600 hover:bg-stone-50"
+            className="inline-flex items-center gap-1 rounded-full border border-stone-200 px-2.5 py-1 text-[10px] font-bold text-stone-600 hover:bg-stone-50"
           >
             <Edit3 className="h-3 w-3" /> {t('editProduct')}
           </button>
@@ -256,13 +257,13 @@ export default function MillBuilderPage() {
       </div>
 
       {selectedItems.length === 0 ? (
-        <p className="rounded-xl bg-stone-50 p-4 text-center text-xs text-stone-500">
+        <p className="rounded-xl bg-stone-50 p-3.5 text-center text-xs text-stone-500">
           {t('addIngredientsHint')}
         </p>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400">
               {t('ingredientsMix')}
             </span>
             {isMobileReview && (
@@ -275,51 +276,53 @@ export default function MillBuilderPage() {
               </button>
             )}
           </div>
-          {selectedItems.map((it) => {
-            const sub = Number((it.quantityKg * it.ingredient.pricePerKg).toFixed(2));
-            const gRate =
-              it.ingredient.grindingPricePerKg ?? pricing?.defaultGrindingPricePerKg ?? 10;
-            return (
-              <div key={it.ingredient._id} className="flex items-center justify-between text-xs">
-                <div>
-                  <p className="font-bold text-espresso">
-                    {localizedText(it.ingredient.name, it.ingredient.nameAm)}
-                  </p>
-                  <p className="text-stone-400 tabular-nums">
-                    {it.quantityKg} {t('kg')} × {it.ingredient.pricePerKg} {t('etb')} (+{gRate}{' '}
-                    {t('etb')}/{t('kg')} {t('grindLabel')})
-                  </p>
+          <div className="divide-y divide-stone-100 rounded-xl border border-stone-100 bg-stone-50/50 px-3 py-1">
+            {selectedItems.map((it) => {
+              const sub = Number((it.quantityKg * it.ingredient.pricePerKg).toFixed(2));
+              const gRate =
+                it.ingredient.grindingPricePerKg ?? pricing?.defaultGrindingPricePerKg ?? 10;
+              return (
+                <div key={it.ingredient._id} className="flex items-center justify-between py-2 text-xs">
+                  <div className="min-w-0 pr-2">
+                    <p className="truncate font-bold text-espresso">
+                      {localizedText(it.ingredient.name, it.ingredient.nameAm)}
+                    </p>
+                    <p className="text-[10px] text-stone-400 tabular-nums">
+                      {it.quantityKg} {t('kg')} × {it.ingredient.pricePerKg} {t('etb')} (+{gRate}{' '}
+                      {t('etb')}/{t('kg')})
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-bold text-espresso tabular-nums">{formatMoney(sub)}</span>
                 </div>
-                <span className="font-bold text-espresso tabular-nums">{formatMoney(sub)}</span>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 
       {isMobileReview && (
-        <div className="rounded-2xl border border-stone-200 bg-stone-50 p-3.5 text-xs">
+        <div className="rounded-xl border border-stone-200/80 bg-stone-50/60 p-3 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-bold text-espresso">{t('deliveryLocationLabel')}</span>
+            <span className="text-[11px] font-bold text-espresso">{t('deliveryLocationLabel')}</span>
             <button
               type="button"
               onClick={() => goToMobileStep(3)}
-              className="inline-flex items-center gap-1 font-bold text-wheat-700 hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-wheat-700 hover:underline"
             >
               <Edit3 className="h-3 w-3" /> {t('editLocation')}
             </button>
           </div>
-          <p className="mt-1 text-stone-600">
+          <p className="mt-1 text-[11px] text-stone-600">
             {deliveryLocation.addressText || t('pinnedGpsFallback')}
           </p>
-          <p className="mt-0.5 text-stone-500 tabular-nums">
+          <p className="mt-0.5 text-[11px] text-stone-500 tabular-nums">
             {t('phoneLabel')}: {deliveryLocation.contactPhone || '-'} • {routeEstimate?.distanceKm ?? 0}{' '}
             {t('km')}
           </p>
         </div>
       )}
 
-      <div className="space-y-2 border-t border-stone-100 pt-4 text-xs">
+      <div className="space-y-1.5 border-t border-stone-100 pt-3 text-xs">
         <div className="flex justify-between text-stone-600">
           <span>{t('totalWeight')}</span>
           <span className="font-bold text-espresso tabular-nums">
@@ -341,23 +344,21 @@ export default function MillBuilderPage() {
           <span className="font-semibold tabular-nums">{formatMoney(deliveryCost)}</span>
         </div>
 
-        <div className="flex items-center justify-between border-t border-stone-200 pt-3 text-base font-extrabold text-espresso">
+        <div className="mt-2 flex items-center justify-between rounded-xl border border-amber-200/80 bg-amber-50/60 px-3 py-2.5 text-sm font-extrabold text-espresso">
           <span>{t('totalAmount')}</span>
-          <span className="text-wheat-700 tabular-nums">{formatMoney(totalAmount)}</span>
+          <span className="text-base text-wheat-700 tabular-nums">{formatMoney(totalAmount)}</span>
         </div>
       </div>
 
       {/* No Cash Back Warning */}
-      <div className="rounded-2xl border border-amber-300 bg-amber-50/80 p-3 text-[11px] leading-relaxed text-amber-950">
-        <p className="flex items-center gap-1.5 font-extrabold">
-          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-          {t('noCashbackTitle')}
-        </p>
+      <div className="flex items-center gap-1.5 rounded-xl border border-amber-300/80 bg-amber-50/70 px-3 py-2 text-[11px] font-bold text-amber-950">
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+        <span>{t('noCashbackTitle')}</span>
       </div>
 
       {/* Payment Gateway Selection */}
-      <div className="space-y-2 border-t border-stone-100 pt-4">
-        <label className="block text-xs font-bold text-stone-600">
+      <div className="space-y-1.5 border-t border-stone-100 pt-3">
+        <label className="block text-[11px] font-bold text-stone-600">
           {t('selectPaymentGateway')}
         </label>
         <div className="grid grid-cols-2 gap-2">
@@ -369,12 +370,13 @@ export default function MillBuilderPage() {
               key={gw.id}
               type="button"
               onClick={() => setProvider(gw.id)}
-              className={`rounded-xl border py-2.5 text-xs font-bold transition ${
+              className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition ${
                 provider === gw.id
-                  ? 'border-espresso bg-espresso text-white'
+                  ? 'border-espresso bg-espresso text-white shadow-sm'
                   : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
               }`}
             >
+              {provider === gw.id && <Check className="h-3 w-3 text-wheat-400" />}
               {gw.label}
             </button>
           ))}
@@ -385,7 +387,7 @@ export default function MillBuilderPage() {
         type="button"
         disabled={submitting || selectedItems.length === 0}
         onClick={handleRequestPaymentConfirm}
-        className="btn-amber w-full justify-center py-2.5 text-xs shadow-sm sm:py-3.5 sm:text-sm"
+        className="btn-amber w-full justify-center py-2.5 text-xs font-extrabold shadow-sm"
       >
         {submitting ? (
           <>
@@ -398,42 +400,42 @@ export default function MillBuilderPage() {
         )}
       </button>
 
-      <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-stone-500">
-        <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+      <p className="flex items-center justify-center gap-1.5 text-center text-[10px] text-stone-500">
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
         {t('paymentFirstNote')}
       </p>
     </div>
   );
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-end">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-wheat-700">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-wheat-700">
             {t('interactiveCustomMill')}
           </span>
-          <h1 className="mt-1 text-2xl font-extrabold text-espresso sm:text-3xl">
+          <h1 className="text-xl font-extrabold text-espresso sm:text-3xl">
             {t('buildCustomFlourMix')}
           </h1>
         </div>
-        <p className="hidden text-xs text-stone-500 lg:block">{t('builderDesktopHint')}</p>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-12">
+      <div className="grid gap-6 lg:grid-cols-12">
         {/* Main Left Column */}
         <div className="space-y-4 lg:col-span-8">
-          {/* Guided Step Progress Bar (constrained to left form width, never above payment sidebar) */}
+          {/* Guided Step Progress Bar */}
           <div className="grid grid-cols-4 gap-1 rounded-xl border border-stone-200 bg-white p-1 shadow-sm lg:grid-cols-3">
             {MOBILE_STEPS.map((s) => {
-              const desktopActive = s.id === 3 && mobileStep === 4 ? true : mobileStep === s.id;
-              const completed = mobileStep > s.id;
+              const isCurrentMobile = mobileStep === s.id;
+              const isCompleted = mobileStep > s.id;
+              const keepStep3ActiveOnDesktop = s.id === 3 && mobileStep === 4;
               return (
                 <button
                   key={s.id}
@@ -447,17 +449,19 @@ export default function MillBuilderPage() {
                       goToMobileStep(s.id);
                     }
                   }}
-                  className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-extrabold transition ${
+                  className={`rounded-lg px-1.5 py-1.5 text-center text-[10px] font-extrabold transition sm:px-2 sm:text-[11px] ${
                     s.id === 4 ? 'lg:hidden' : ''
                   } ${
-                    desktopActive
-                      ? 'bg-espresso text-white'
-                      : completed
+                    isCurrentMobile
+                      ? 'bg-espresso text-white shadow-sm'
+                      : keepStep3ActiveOnDesktop
+                      ? 'bg-emerald-50 text-emerald-800 lg:bg-espresso lg:text-white'
+                      : isCompleted
                       ? 'bg-emerald-50 text-emerald-800'
                       : 'text-stone-400'
                   }`}
                 >
-                  {localizedText(s.label, s.labelAm)}
+                  {isCompleted ? `✓ ${localizedText(s.label, s.labelAm)}` : localizedText(s.label, s.labelAm)}
                 </button>
               );
             })}
@@ -798,14 +802,7 @@ export default function MillBuilderPage() {
               />
             </div>
 
-            <div className="mt-4 flex items-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => goToMobileStep(2)}
-                className="btn-secondary shrink-0 px-3 py-2 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" /> {t('back')}
-              </button>
+            <div className="pt-2 lg:hidden">
               <button
                 type="button"
                 onClick={() => {
@@ -815,7 +812,7 @@ export default function MillBuilderPage() {
                   }
                   goToMobileStep(4);
                 }}
-                className="btn-amber flex-1 justify-center py-2 text-xs lg:hidden"
+                className="btn-amber w-full justify-center py-2.5 text-xs font-extrabold"
               >
                 {t('proceedToTotalPayment')} <ArrowRight className="h-3.5 w-3.5" />
               </button>
@@ -824,7 +821,7 @@ export default function MillBuilderPage() {
 
           {/* MOBILE STEP 4: Full Total Review (with Edit buttons) & Payment */}
           {mobileStep === 4 && (
-            <section className="surface-card space-y-4 p-4 lg:hidden">
+            <section className="surface-card space-y-3 p-3.5 sm:p-5 lg:hidden">
               <button
                 type="button"
                 onClick={() => goToMobileStep(3)}
@@ -839,20 +836,29 @@ export default function MillBuilderPage() {
 
         {/* Desktop Sticky Order & Price Breakdown Sidebar */}
         <aside className="hidden lg:block lg:col-span-4">
-          <div className="surface-card sticky top-20 p-6">{summaryContent(false)}</div>
+          <div className="surface-card sticky top-20 p-5">{summaryContent(false)}</div>
         </aside>
       </div>
 
       {/* Explicit Location & No-Cashback Confirmation Modal Before Payment */}
       {showConfirmModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-espresso/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md space-y-4 rounded-3xl bg-white p-6 shadow-2xl">
-            <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
-                <AlertTriangle className="h-6 w-6" />
+          <div className="relative w-full max-w-md space-y-4 rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
+            <button
+              type="button"
+              onClick={() => setShowConfirmModal(false)}
+              aria-label={t('close')}
+              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 text-stone-500 transition hover:bg-stone-100 hover:text-espresso"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="flex items-start gap-3 pr-8">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+                <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-lg font-extrabold text-espresso">
+                <h3 className="text-base font-extrabold text-espresso sm:text-lg">
                   {t('confirmLocationPolicyTitle')}
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-stone-600">
@@ -861,7 +867,7 @@ export default function MillBuilderPage() {
               </div>
             </div>
 
-            <div className="space-y-1.5 rounded-2xl border border-stone-200 bg-stone-50 p-4 text-xs">
+            <div className="space-y-1.5 rounded-2xl border border-stone-200 bg-stone-50 p-3.5 text-xs">
               <p className="font-bold text-espresso">
                 {t('addressLabel')}: {deliveryLocation.addressText || t('pinnedGpsFallback')}
               </p>
@@ -888,7 +894,7 @@ export default function MillBuilderPage() {
                   setShowConfirmModal(false);
                   goToMobileStep(3);
                 }}
-                className="btn-secondary flex-1 justify-center text-xs"
+                className="btn-secondary flex-1 justify-center py-2 text-xs"
               >
                 {t('editLocation')}
               </button>
@@ -896,7 +902,7 @@ export default function MillBuilderPage() {
                 type="button"
                 disabled={submitting}
                 onClick={executeOrderAndPayment}
-                className="btn-amber flex-1 justify-center text-xs"
+                className="btn-amber flex-1 justify-center py-2 text-xs font-extrabold"
               >
                 {submitting ? (
                   <>

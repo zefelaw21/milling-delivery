@@ -207,7 +207,7 @@ export default function AdminOrdersPage() {
           <div key={o._id} className="surface-card space-y-2.5 p-4 text-xs">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-extrabold text-espresso tabular-nums">{o.orderNumber}</p>
+                <p className="whitespace-nowrap text-[11px] font-extrabold text-espresso tabular-nums">{o.orderNumber}</p>
                 <p className="text-[11px] text-stone-500">
                   {o.customer?.fullName} • {o.deliveryAddress?.contactPhone}
                 </p>
@@ -335,7 +335,7 @@ export default function AdminOrdersPage() {
           >
             <div className="flex items-start justify-between border-b border-stone-100 pb-3 sm:pb-4">
               <div>
-                <h2 className="text-base font-extrabold text-espresso tabular-nums sm:text-lg">
+                <h2 className="whitespace-nowrap text-xs font-extrabold text-espresso tabular-nums sm:text-lg">
                   {selectedOrder.orderNumber}
                 </h2>
                 <p className="text-xs text-stone-500">

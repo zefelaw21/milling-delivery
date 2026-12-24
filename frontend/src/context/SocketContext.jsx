@@ -47,6 +47,11 @@ export function SocketProvider({ children }) {
       setUnreadCount((c) => c + 1);
     });
 
+    client.on('notifications:cleared', () => {
+      setNotifications([]);
+      setUnreadCount(0);
+    });
+
     client.on('connect', () => {
       fetchNotifications();
     });
@@ -72,6 +77,30 @@ export function SocketProvider({ children }) {
     setUnreadCount(0);
   };
 
+  const deleteNotification = async (id) => {
+    await api.delete(`/notifications/${id}`);
+    setNotifications((prev) => {
+      const removed = prev.find((n) => n._id === id);
+      if (removed && !removed.isRead) {
+        setUnreadCount((c) => Math.max(0, c - 1));
+      }
+      return prev.filter((n) => n._id !== id);
+    });
+  };
+
+  const clearMyNotifications = async () => {
+    await api.delete('/notifications/clear-all');
+    setNotifications([]);
+    setUnreadCount(0);
+  };
+
+  const purgeAllNotificationsDatabase = async () => {
+    const res = await api.delete('/notifications/admin/purge');
+    setNotifications([]);
+    setUnreadCount(0);
+    return res.data;
+  };
+
   return (
     <SocketContext.Provider
       value={{
@@ -81,6 +110,9 @@ export function SocketProvider({ children }) {
         fetchNotifications,
         markAsRead,
         markAllAsRead,
+        deleteNotification,
+        clearMyNotifications,
+        purgeAllNotificationsDatabase,
       }}
     >
       {children}

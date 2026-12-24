@@ -33,7 +33,7 @@ export default function ReceiptModal({ receiptData, onClose }) {
           <div className="grid grid-cols-2 gap-2 rounded-2xl bg-stone-50 p-3 text-xs">
             <div>
               <p className="text-stone-400">{t('orderNumberLabel')}</p>
-              <p className="font-bold text-espresso tabular-nums">{order?.orderNumber}</p>
+              <p className="whitespace-nowrap text-[11px] font-bold text-espresso tabular-nums sm:text-xs">{order?.orderNumber}</p>
             </div>
             <div>
               <p className="text-stone-400">{t('gatewayReference')}</p>

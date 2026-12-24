@@ -120,7 +120,7 @@ export const translations = {
     // Customer Orders & Tracking & Profile & Callback & Auth
     noOrdersYet: 'No orders yet',
     trackOrdersSubtitle: 'Track active milling and review past orders',
-    newCustomOrder: '+ New Custom Order',
+    newCustomOrder: '+ New Order',
     totalLabel: 'Total',
     trackOrder: 'Track Order',
     viewReceipt: 'View Receipt',
@@ -199,6 +199,13 @@ export const translations = {
     // Notification Bell
     notifications: 'Notifications',
     markAllRead: 'Mark all read',
+    clearAllNotifications: 'Clear all',
+    clearAllDbNotifications: 'Clear DB',
+    confirmClearDbText: 'Delete all notifications for every user from the database?',
+    confirmClearDbBtn: 'Yes, Clear DB',
+    cancel: 'Cancel',
+    removeNotification: 'Remove notification',
+    dbNotificationsCleared: 'All notifications cleared from database.',
     noNotificationsYet: 'No notifications yet.',
 
     // Receipt Modal
@@ -711,7 +718,7 @@ export const translations = {
     // Customer Orders & Tracking & Profile & Callback & Auth
     noOrdersYet: 'እስካሁን ትዕዛዝ የለም',
     trackOrdersSubtitle: 'በሂደት ላይ ያሉ ትዕዛዞችን ይከታተሉ እና ያለፉትን ይመልከቱ',
-    newCustomOrder: '+ አዲስ ብጁ ትዕዛዝ',
+    newCustomOrder: '+ አዲስ ትዕዛዝ',
     totalLabel: 'ጠቅላላ',
     trackOrder: 'ትዕዛዝ ተከታተል',
     viewReceipt: 'ደረሰኝ ይመልከቱ',
@@ -789,6 +796,13 @@ export const translations = {
     // Notification Bell
     notifications: 'ማሳወቂያዎች',
     markAllRead: 'ሁሉንም የተነበበ አድርግ',
+    clearAllNotifications: 'ሁሉንም አጥፋ',
+    clearAllDbNotifications: 'ዳታቤዝ አጽዳ',
+    confirmClearDbText: 'በዳታቤዝ ውስጥ ያሉ የሁሉም ተጠቃሚዎች ማሳወቂያዎች ይጥፉ?',
+    confirmClearDbBtn: 'አዎ፣ አጽዳ',
+    cancel: 'ተው',
+    removeNotification: 'ማሳወቂያ አስወግድ',
+    dbNotificationsCleared: 'ሁሉም ማሳወቂያዎች ከዳታቤዝ ተጸድተዋል።',
     noNotificationsYet: 'እስካሁን ምንም ማሳወቂያ የለም።',
 
     // Receipt Modal

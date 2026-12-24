@@ -186,7 +186,7 @@ export default function DeliveryDashboardPage() {
                 <div key={d._id} className="surface-card space-y-2.5 p-3.5 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-extrabold text-espresso tabular-nums">
+                      <span className="whitespace-nowrap text-[11px] font-extrabold text-espresso tabular-nums sm:text-sm">
                         {d.order?.orderNumber}
                       </span>
                       <StatusBadge status={d.status} />
@@ -226,7 +226,7 @@ export default function DeliveryDashboardPage() {
                 <div className="flex items-start justify-between gap-2 border-b border-stone-100 bg-stone-50/70 px-3.5 py-3 sm:px-5">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="text-sm font-extrabold text-espresso tabular-nums">
+                      <span className="whitespace-nowrap text-[11px] font-extrabold text-espresso tabular-nums sm:text-sm">
                         {d.order?.orderNumber}
                       </span>
                       <StatusBadge status={d.status} />

@@ -20,12 +20,13 @@ export default function OrderProgressTracker({ status }) {
 
   if (status === 'Cancelled') {
     return (
-      <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-800">
-        <XCircle className="h-6 w-6 shrink-0 text-red-600" />
-        <div>
-          <p className="text-sm font-bold">{labels.Cancelled || 'Cancelled'}</p>
-          <p className="text-xs text-red-600">{t('orderCancelledNote')}</p>
-        </div>
+      <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-red-800">
+        <XCircle className="h-4 w-4 shrink-0 text-red-600" />
+        <p className="text-[11px] leading-snug sm:text-xs">
+          <span className="font-extrabold">{labels.Cancelled || 'Cancelled'}</span>
+          <span className="mx-1.5 text-red-400">•</span>
+          <span className="text-red-700">{t('orderCancelledNote')}</span>
+        </p>
       </div>
     );
   }

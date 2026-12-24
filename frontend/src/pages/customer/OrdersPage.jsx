@@ -51,13 +51,13 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold text-espresso">{t('navOrders')}</h1>
-          <p className="text-xs text-stone-500">{t('trackOrdersSubtitle')}</p>
-        </div>
-        <Link to="/builder" className="btn-primary text-xs">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-extrabold text-espresso sm:text-2xl">{t('navOrders')}</h1>
+        <Link
+          to="/builder"
+          className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-espresso px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-wheat-700"
+        >
           {t('newCustomOrder')}
         </Link>
       </div>
@@ -65,62 +65,69 @@ export default function OrdersPage() {
       {loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl bg-stone-200/70" />
+            <div key={i} className="h-24 animate-pulse rounded-2xl bg-stone-200/70" />
           ))}
         </div>
       ) : orders.length === 0 ? (
-        <div className="surface-card p-12 text-center">
-          <Package className="mx-auto h-10 w-10 text-wheat-600" />
-          <p className="mt-3 text-sm font-bold text-espresso">{t('noOrdersYet')}</p>
-          <Link to="/builder" className="btn-amber mt-4">
-            {t('startCustomOrder')}
+        <div className="surface-card p-10 text-center">
+          <Package className="mx-auto h-9 w-9 text-wheat-600" />
+          <p className="mt-2.5 text-sm font-bold text-espresso">{t('noOrdersYet')}</p>
+          <Link
+            to="/builder"
+            className="btn-amber mt-3 px-3.5 py-1.5 text-[11px]"
+          >
+            {t('newCustomOrder')}
           </Link>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {orders.map((order) => (
-            <div
-              key={order._id}
-              className="surface-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center"
-            >
-              <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-sm font-extrabold text-espresso tabular-nums">
+            <div key={order._id} className="surface-card p-3.5 sm:p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="whitespace-nowrap text-[11px] font-extrabold text-espresso tabular-nums sm:text-sm">
                     {order.orderNumber}
                   </span>
                   <StatusBadge status={order.status} />
                 </div>
-                <p className="text-sm font-semibold text-stone-700">
-                  {localizedText(order.productSnapshot?.name, order.productSnapshot?.nameAm)} •{' '}
-                  <span className="tabular-nums">
-                    {order.totalQuantityKg} {t('kg')}
-                  </span>
-                </p>
-                <p className="text-xs text-stone-500">
-                  {new Date(order.createdAt).toLocaleString()} • {order.deliveryAddress?.addressText}
-                </p>
+                <span className="shrink-0 text-xs font-extrabold text-espresso tabular-nums sm:text-sm">
+                  {formatMoney(order.pricingSnapshot?.totalAmount)}
+                </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="text-right">
-                  <p className="text-xs text-stone-400">{t('totalLabel')}</p>
-                  <p className="text-base font-extrabold text-espresso tabular-nums">
-                    {formatMoney(order.pricingSnapshot?.totalAmount)}
-                  </p>
-                </div>
+              <p className="mt-1.5 text-xs font-semibold text-stone-700">
+                {localizedText(order.productSnapshot?.name, order.productSnapshot?.nameAm)} •{' '}
+                <span className="tabular-nums">
+                  {order.totalQuantityKg} {t('kg')}
+                </span>{' '}
+                •{' '}
+                <span className="text-[11px] font-normal text-stone-400 tabular-nums">
+                  {new Date(order.createdAt).toLocaleDateString()}
+                </span>
+              </p>
 
+              {order.deliveryAddress?.addressText && (
+                <p className="mt-0.5 truncate text-[11px] text-stone-500">
+                  {order.deliveryAddress.addressText}
+                </p>
+              )}
+
+              <div className="mt-3 flex items-center justify-end gap-2 border-t border-stone-100 pt-2.5">
                 {order.paymentStatus === 'paid' && (
                   <button
                     type="button"
                     onClick={() => openReceipt(order._id)}
-                    className="btn-secondary text-xs"
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-espresso transition hover:bg-stone-50"
                   >
-                    <FileText className="h-3.5 w-3.5" /> {t('viewReceipt')}
+                    <FileText className="h-3 w-3" /> {t('viewReceipt')}
                   </button>
                 )}
 
-                <Link to={`/orders/${order._id}`} className="btn-primary text-xs">
-                  {t('trackOrder')} <ArrowRight className="h-3.5 w-3.5" />
+                <Link
+                  to={`/orders/${order._id}`}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-espresso px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-wheat-700"
+                >
+                  {t('trackOrder')} <ArrowRight className="h-3 w-3" />
                 </Link>
               </div>
             </div>

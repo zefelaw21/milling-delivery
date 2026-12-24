@@ -218,7 +218,7 @@ export default function AdminDashboardPage() {
             {(dashboard?.recentOrders || []).map((o) => (
               <div key={o._id} className="rounded-xl border border-stone-100 bg-stone-50/70 p-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold tabular-nums">{o.orderNumber}</span>
+                  <span className="whitespace-nowrap text-[11px] font-bold tabular-nums">{o.orderNumber}</span>
                   <StatusBadge status={o.status} />
                 </div>
                 <div className="mt-1.5 flex items-center justify-between text-stone-600">
