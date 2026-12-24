@@ -12,7 +12,11 @@ const listUsers = asyncHandler(async (req, res) => {
   const { role, isActive, search } = req.query;
 
   const filter = {};
-  if (role) filter.role = role;
+  if (role && role !== 'admin') {
+    filter.role = role;
+  } else {
+    filter.role = { $ne: 'admin' };
+  }
   if (isActive !== undefined) filter.isActive = isActive === 'true';
   if (search) {
     const regex = new RegExp(search.trim(), 'i');
@@ -134,8 +138,8 @@ const toggleUserStatus = asyncHandler(async (req, res) => {
   if (!user) {
     throw new ApiError(404, 'User not found.');
   }
-  if (user._id.toString() === req.user._id.toString()) {
-    throw new ApiError(400, 'You cannot deactivate your own admin account.');
+  if (user.role === 'admin' || user._id.toString() === req.user._id.toString()) {
+    throw new ApiError(400, 'Admin accounts cannot be deactivated here.');
   }
 
   user.isActive =
@@ -149,9 +153,33 @@ const toggleUserStatus = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * PATCH /api/v1/users/:id/reset-password
+ * Admin: Sets a new password for a customer or delivery user without requiring the previous password.
+ */
+const resetUserPasswordByAdmin = asyncHandler(async (req, res) => {
+  const { newPassword } = req.body;
+  const user = await User.findById(req.params.id);
+  if (!user) {
+    throw new ApiError(404, 'User not found.');
+  }
+  if (user.role === 'admin') {
+    throw new ApiError(403, 'Cannot reset another admin password from this list.');
+  }
+
+  user.passwordHash = String(newPassword);
+  await user.save();
+
+  res.json({
+    success: true,
+    message: 'Password reset successfully',
+  });
+});
+
 module.exports = {
   listUsers,
   createDeliveryPersonnel,
   updateUserByAdmin,
   toggleUserStatus,
+  resetUserPasswordByAdmin,
 };

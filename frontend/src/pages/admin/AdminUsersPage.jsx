@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { UserPlus, Power } from 'lucide-react';
+import { KeyRound, UserPlus, Power, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -8,12 +8,16 @@ export default function AdminUsersPage() {
   const { t, tGroup } = useLanguage();
   const [searchParams] = useSearchParams();
   const [users, setUsers] = useState([]);
-  const [roleFilter, setRoleFilter] = useState(() => searchParams.get('role') || 'all');
+  const [roleFilter, setRoleFilter] = useState(() => {
+    const r = searchParams.get('role');
+    return r && r !== 'admin' ? r : 'all';
+  });
 
   useEffect(() => {
     const paramRole = searchParams.get('role');
-    if (paramRole) setRoleFilter(paramRole);
+    if (paramRole && paramRole !== 'admin') setRoleFilter(paramRole);
   }, [searchParams]);
+
   const [mobileTab, setMobileTab] = useState('accounts');
   const [form, setForm] = useState({
     fullName: '',
@@ -23,13 +27,16 @@ export default function AdminUsersPage() {
     vehicleType: 'motorcycle',
     plateNumber: '',
   });
+  const [resetTarget, setResetTarget] = useState(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [resetting, setResetting] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   const loadUsers = useCallback(async () => {
     const query = roleFilter !== 'all' ? `?role=${roleFilter}` : '';
     const res = await api.get(`/users${query}`);
-    setUsers(res.data.data || []);
+    setUsers((res.data.data || []).filter((u) => u.role !== 'admin'));
   }, [roleFilter]);
 
   useEffect(() => {
@@ -64,6 +71,24 @@ export default function AdminUsersPage() {
       loadUsers();
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setError('');
+    setMessage('');
+    setResetting(true);
+    try {
+      await api.patch(`/users/${resetTarget._id}/reset-password`, { newPassword });
+      setMessage(t('passwordResetSuccessMsg', { name: resetTarget.fullName }));
+      setResetTarget(null);
+      setNewPassword('');
+    } catch (err) {
+      setError(err.details ? err.details.map((d) => d.message).join(' • ') : err.message);
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -186,7 +211,6 @@ export default function AdminUsersPage() {
               <option value="all">{t('allRoles')}</option>
               <option value="customer">{t('customersOption')}</option>
               <option value="delivery">{t('deliveryPersonnelOption')}</option>
-              <option value="admin">{t('adminsOption')}</option>
             </select>
           </div>
 
@@ -210,14 +234,31 @@ export default function AdminUsersPage() {
                     {u.isActive ? t('activeLabel') : t('deactivatedLabel')}
                   </span>
                 </div>
-                <div className="mt-2.5 flex justify-end border-t border-stone-200/60 pt-2">
+                <div className="mt-2.5 flex justify-end gap-2 border-t border-stone-200/60 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetTarget(u);
+                      setNewPassword('');
+                    }}
+                    title={t('resetPasswordBtn')}
+                    aria-label={t('resetPasswordBtn')}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white text-wheat-700 transition hover:bg-wheat-50"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => toggleStatus(u)}
-                    className="btn-secondary px-3 py-1 text-[11px]"
+                    title={u.isActive ? t('deactivateBtn') : t('activateBtn')}
+                    aria-label={u.isActive ? t('deactivateBtn') : t('activateBtn')}
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${
+                      u.isActive
+                        ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                        : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                    }`}
                   >
-                    <Power className="h-3 w-3" />{' '}
-                    {u.isActive ? t('deactivateBtn') : t('activateBtn')}
+                    <Power className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
@@ -232,7 +273,7 @@ export default function AdminUsersPage() {
                   <th className="py-2">{t('colRole')}</th>
                   <th className="py-2">{t('colPhone')}</th>
                   <th className="py-2">{t('colStatus')}</th>
-                  <th className="py-2 text-right">{t('colToggle')}</th>
+                  <th className="py-2 text-right">{t('colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -256,14 +297,33 @@ export default function AdminUsersPage() {
                       </span>
                     </td>
                     <td className="py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => toggleStatus(u)}
-                        className="btn-secondary px-2.5 py-1 text-[11px]"
-                      >
-                        <Power className="h-3 w-3" />{' '}
-                        {u.isActive ? t('deactivateBtn') : t('activateBtn')}
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setResetTarget(u);
+                            setNewPassword('');
+                          }}
+                          title={t('resetPasswordBtn')}
+                          aria-label={t('resetPasswordBtn')}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white text-wheat-700 transition hover:bg-wheat-50"
+                        >
+                          <KeyRound className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleStatus(u)}
+                          title={u.isActive ? t('deactivateBtn') : t('activateBtn')}
+                          aria-label={u.isActive ? t('deactivateBtn') : t('activateBtn')}
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition ${
+                            u.isActive
+                              ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          }`}
+                        >
+                          <Power className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -272,6 +332,65 @@ export default function AdminUsersPage() {
           </div>
         </div>
       </div>
+
+      {/* Reset User Password Modal */}
+      {resetTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-espresso/50 p-4 backdrop-blur-sm"
+          onClick={() => setResetTarget(null)}
+        >
+          <form
+            onSubmit={handleResetPassword}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-4 rounded-3xl bg-white p-6 shadow-elevated"
+          >
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-espresso">
+                  {t('resetPasswordTitle', { name: resetTarget.fullName })}
+                </h3>
+                <p className="text-[11px] text-stone-500">{resetTarget.email}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                className="rounded-full p-1.5 text-stone-400 hover:bg-stone-100 hover:text-espresso"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-stone-600">
+                {t('newPasswordLabel')}
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                autoFocus
+                placeholder={t('passwordPlaceholderMin6')}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="input-field"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                className="btn-secondary text-xs"
+              >
+                {t('cancelBtn')}
+              </button>
+              <button type="submit" disabled={resetting} className="btn-amber text-xs">
+                <KeyRound className="h-3.5 w-3.5" /> {t('resetPasswordBtn')}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

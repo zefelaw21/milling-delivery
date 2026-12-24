@@ -459,6 +459,10 @@ export const translations = {
     colRole: 'Role',
     colPhone: 'Phone',
     colToggle: 'Toggle',
+    resetPasswordBtn: 'Reset Password',
+    resetPasswordTitle: 'Reset Password for {name}',
+    newPasswordLabel: 'New Password',
+    passwordResetSuccessMsg: 'Password reset for {name}.',
 
     // Admin Reports
     reportsAnalyticsTitle: 'Reports & Analytics',
@@ -1019,6 +1023,10 @@ export const translations = {
     colRole: 'ሚና',
     colPhone: 'ስልክ',
     colToggle: 'ሁኔታ ቀይር',
+    resetPasswordBtn: 'የይለፍ ቃል ቀይር',
+    resetPasswordTitle: 'ለ{name} የይለፍ ቃል ቀይር',
+    newPasswordLabel: 'አዲስ የይለፍ ቃል',
+    passwordResetSuccessMsg: 'የ{name} የይለፍ ቃል በተሳካ ሁኔታ ተቀይሯል።',
 
     // Admin Reports
     reportsAnalyticsTitle: 'ሪፖርቶች እና ትንታኔ',

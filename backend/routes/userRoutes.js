@@ -5,6 +5,7 @@ const {
   createDeliveryPersonnel,
   updateUserByAdmin,
   toggleUserStatus,
+  resetUserPasswordByAdmin,
 } = require('../controllers/userController');
 const { protect, authorize } = require('../middleware/auth');
 const validateRequest = require('../middleware/validate');
@@ -43,6 +44,19 @@ router.patch(
   [param('id').isMongoId().withMessage('Invalid user ID.')],
   validateRequest,
   toggleUserStatus
+);
+
+router.patch(
+  '/:id/reset-password',
+  [
+    param('id').isMongoId().withMessage('Invalid user ID.'),
+    body('newPassword')
+      .isString()
+      .isLength({ min: 6, max: 100 })
+      .withMessage('New password must be at least 6 characters.'),
+  ],
+  validateRequest,
+  resetUserPasswordByAdmin
 );
 
 module.exports = router;
