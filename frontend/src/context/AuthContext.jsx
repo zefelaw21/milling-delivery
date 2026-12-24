@@ -14,6 +14,10 @@ export function AuthProvider({ children }) {
   });
   const [token, setToken] = useState(() => localStorage.getItem('mill_token'));
   const [loading, setLoading] = useState(Boolean(localStorage.getItem('mill_token')));
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+
+  const openLoginModal = useCallback(() => setLoginModalOpen(true), []);
+  const closeLoginModal = useCallback(() => setLoginModalOpen(false), []);
 
   const persistSession = useCallback((nextToken, nextUser) => {
     localStorage.setItem('mill_token', nextToken);
@@ -79,6 +83,9 @@ export function AuthProvider({ children }) {
         logout,
         refreshProfile,
         updateUserLocal,
+        loginModalOpen,
+        openLoginModal,
+        closeLoginModal,
       }}
     >
       {children}

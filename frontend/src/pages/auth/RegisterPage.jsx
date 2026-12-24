@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, openLoginModal } = useAuth();
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
   const [form, setForm] = useState({
@@ -121,9 +121,13 @@ export default function RegisterPage() {
 
       <p className="mt-5 text-center text-xs text-stone-500">
         {t('alreadyRegistered')}{' '}
-        <Link to="/login" className="font-bold text-wheat-700 hover:underline">
+        <button
+          type="button"
+          onClick={openLoginModal}
+          className="font-bold text-wheat-700 hover:underline"
+        >
           {t('login')}
-        </Link>
+        </button>
       </p>
     </div>
   );

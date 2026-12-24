@@ -5,6 +5,7 @@ import { SocketProvider } from './context/SocketContext';
 import { OrderBuilderProvider } from './context/OrderBuilderContext';
 
 import ProtectedRoute from './routes/ProtectedRoute';
+import LoginModal from './components/LoginModal';
 import CustomerLayout from './layouts/CustomerLayout';
 import AdminLayout from './layouts/AdminLayout';
 import DeliveryLayout from './layouts/DeliveryLayout';
@@ -38,6 +39,7 @@ export default function App() {
         <SocketProvider>
           <OrderBuilderProvider>
             <BrowserRouter>
+              <LoginModal />
               <Routes>
                 {/* Public & Customer Routes */}
                 <Route element={<CustomerLayout />}>

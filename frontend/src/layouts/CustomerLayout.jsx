@@ -100,7 +100,7 @@ function SocialPlatformIcon({ platform }) {
 }
 
 export default function CustomerLayout() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout, openLoginModal } = useAuth();
   const { lang, toggleLanguage, t, localizedText } = useLanguage();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -127,7 +127,7 @@ export default function CustomerLayout() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/');
   };
 
   const navLinkClass = ({ isActive }) =>
@@ -190,15 +190,15 @@ export default function CustomerLayout() {
             )}
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <InstallPwaButton />
             <button
               type="button"
               onClick={toggleLanguage}
-              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-2.5 py-2 text-xs font-bold text-espresso transition hover:bg-stone-50 sm:px-3"
+              className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2 py-1 text-[11px] font-bold text-espresso transition hover:bg-stone-50 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-xs"
               title={t('switchLanguage')}
             >
-              <Globe className="h-3.5 w-3.5 text-wheat-600" />
+              <Globe className="h-3 w-3 text-wheat-600 sm:h-3.5 sm:w-3.5" />
               {lang === 'en' ? 'አማ' : 'EN'}
             </button>
 
@@ -208,7 +208,7 @@ export default function CustomerLayout() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 transition hover:bg-stone-50 sm:h-auto sm:w-auto sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs sm:font-semibold"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-700 transition hover:bg-stone-50 sm:h-auto sm:w-auto sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs sm:font-semibold"
                   title={t('logout')}
                   aria-label={t('logout')}
                 >
@@ -218,19 +218,20 @@ export default function CustomerLayout() {
               </>
             ) : (
               <>
-                <Link
-                  to="/login"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-espresso transition hover:bg-stone-50 sm:hidden"
+                <button
+                  type="button"
+                  onClick={openLoginModal}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white text-espresso transition hover:bg-stone-50 sm:hidden"
                   title={t('login')}
                   aria-label={t('login')}
                 >
-                  <LogIn className="h-4 w-4" />
-                </Link>
+                  <LogIn className="h-3.5 w-3.5" />
+                </button>
                 <div className="hidden items-center gap-2 sm:flex">
-                  <Link to="/login" className="btn-secondary py-2 text-xs">
+                  <button type="button" onClick={openLoginModal} className="btn-secondary py-2 text-xs">
                     <LogIn className="h-3.5 w-3.5" />
                     {t('login')}
-                  </Link>
+                  </button>
                   <Link to="/register" className="btn-primary py-2 text-xs">
                     <UserPlus className="h-3.5 w-3.5" />
                     {t('register')}
@@ -242,129 +243,147 @@ export default function CustomerLayout() {
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white md:hidden"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-white md:hidden"
               aria-label="Toggle menu"
             >
-              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              {mobileOpen ? <X className="h-3.5 w-3.5" /> : <Menu className="h-3.5 w-3.5" />}
             </button>
           </div>
         </div>
 
+        {/* Top-right 25%-width floating popup menu on mobile */}
         {mobileOpen && (
-          <div className="border-t border-stone-200 bg-white px-4 py-4 md:hidden">
-            <div className="flex flex-col gap-1.5">
-              <Link
-                to="/"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-stone-50"
-              >
-                <Home className="h-4 w-4 text-stone-500" />
-                {t('navHome')}
-              </Link>
-              <Link
-                to="/builder"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-stone-50"
-              >
-                <Sparkles className="h-4 w-4 text-wheat-600" />
-                {t('navBuilder')}
-              </Link>
-              {isAuthenticated ? (
-                <>
-                  <Link
-                    to="/orders"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-stone-50"
-                  >
-                    <ClipboardList className="h-4 w-4 text-stone-500" />
-                    {t('navOrders')}
-                  </Link>
-                  <Link
-                    to="/profile"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-stone-50"
-                  >
-                    <User className="h-4 w-4 text-stone-500" />
-                    {t('navProfile')}
-                  </Link>
-                  {user?.role === 'admin' && (
+          <>
+            <div
+              className="fixed inset-0 z-40 md:hidden"
+              onClick={() => setMobileOpen(false)}
+            />
+            <div className="fixed right-2 top-14 z-50 w-1/4 min-w-[116px] rounded-2xl border border-stone-200 bg-white/95 p-1.5 shadow-elevated backdrop-blur-md md:hidden">
+              <div className="flex flex-col gap-0.5">
+                <Link
+                  to="/"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-espresso hover:bg-stone-100"
+                >
+                  <Home className="h-3.5 w-3.5 shrink-0 text-stone-500" />
+                  <span className="truncate">{t('navHome')}</span>
+                </Link>
+                <Link
+                  to="/builder"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-espresso hover:bg-stone-100"
+                >
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-wheat-600" />
+                  <span className="truncate">{t('navBuilder')}</span>
+                </Link>
+                {isAuthenticated ? (
+                  <>
                     <Link
-                      to="/admin"
+                      to="/orders"
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-wheat-700 hover:bg-wheat-50"
+                      className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-espresso hover:bg-stone-100"
                     >
-                      <ShieldCheck className="h-4 w-4" />
-                      {t('navAdmin')}
+                      <ClipboardList className="h-3.5 w-3.5 shrink-0 text-stone-500" />
+                      <span className="truncate">{t('navOrders')}</span>
                     </Link>
-                  )}
-                  {user?.role === 'delivery' && (
                     <Link
-                      to="/delivery"
+                      to="/profile"
                       onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-wheat-700 hover:bg-wheat-50"
+                      className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-espresso hover:bg-stone-100"
                     >
-                      <Truck className="h-4 w-4" />
-                      {t('navDelivery')}
+                      <User className="h-3.5 w-3.5 shrink-0 text-stone-500" />
+                      <span className="truncate">{t('navProfile')}</span>
                     </Link>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      handleLogout();
-                    }}
-                    className="mt-1 flex items-center gap-2.5 rounded-xl bg-stone-100 px-3 py-2 text-left text-sm font-semibold text-red-700"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    {t('logout')}
-                  </button>
-                </>
-              ) : (
-                <div className="mt-2 flex gap-2">
-                  <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-secondary flex-1 justify-center text-xs">
-                    <LogIn className="h-3.5 w-3.5" />
-                    {t('login')}
-                  </Link>
-                  <Link to="/register" onClick={() => setMobileOpen(false)} className="btn-primary flex-1 justify-center text-xs">
-                    <UserPlus className="h-3.5 w-3.5" />
-                    {t('register')}
-                  </Link>
-                </div>
-              )}
+                    {user?.role === 'admin' && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-wheat-700 hover:bg-wheat-50"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{t('navAdmin')}</span>
+                      </Link>
+                    )}
+                    {user?.role === 'delivery' && (
+                      <Link
+                        to="/delivery"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-wheat-700 hover:bg-wheat-50"
+                      >
+                        <Truck className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{t('navDelivery')}</span>
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        handleLogout();
+                      }}
+                      className="mt-0.5 flex items-center gap-1.5 rounded-xl bg-stone-100 px-2 py-1.5 text-left text-[11px] font-semibold text-red-700"
+                    >
+                      <LogOut className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{t('logout')}</span>
+                    </button>
+                  </>
+                ) : (
+                  <div className="mt-1 flex flex-col gap-1 border-t border-stone-100 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        openLoginModal();
+                      }}
+                      className="flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-espresso hover:bg-stone-50"
+                    >
+                      <LogIn className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{t('login')}</span>
+                    </button>
+                    <Link
+                      to="/register"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-1.5 rounded-xl bg-espresso px-2 py-1.5 text-[11px] font-semibold text-white"
+                    >
+                      <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{t('register')}</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          </>
         )}
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
         <Outlet />
       </main>
 
-      <footer className="mt-16 border-t border-stone-200/80 bg-espresso text-stone-300">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <footer className="mt-12 border-t border-stone-200/80 bg-espresso text-stone-300 sm:mt-16">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+          <div className="grid grid-cols-2 gap-5 sm:gap-8 lg:grid-cols-4">
             {/* Brand & About */}
-            <div className="space-y-3">
+            <div className="col-span-2 space-y-2.5 lg:col-span-1 lg:space-y-3">
               <div className="flex items-center gap-2.5 text-white">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-wheat-500/20 text-wheat-400">
-                  <Wheat className="h-5 w-5" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-wheat-500/20 text-wheat-400 sm:h-9 sm:w-9">
+                  <Wheat className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div>
-                  <span className="block text-base font-extrabold">{t('brandName')}</span>
-                  <span className="block text-[11px] text-stone-400">{t('brandTagline')}</span>
+                  <span className="block text-sm font-extrabold sm:text-base">{t('brandName')}</span>
+                  <span className="block text-[10px] text-stone-400 sm:text-[11px]">{t('brandTagline')}</span>
                 </div>
               </div>
-              <p className="text-xs leading-relaxed text-stone-400">
+              <p className="text-[11px] leading-relaxed text-stone-400 sm:text-xs">
                 {localizedText(siteSettings.aboutText, siteSettings.aboutTextAm)}
               </p>
             </div>
 
-            {/* Quick Links */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-wheat-300">
+            {/* Quick Links (left column on mobile 2-col row) */}
+            <div className="col-span-1 space-y-2 sm:space-y-3">
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-wheat-300 sm:text-xs">
                 {t('footerQuickLinksTitle')}
               </h3>
-              <ul className="space-y-2 text-xs">
+              <ul className="space-y-1.5 text-[11px] sm:space-y-2 sm:text-xs">
                 <li>
                   <Link to="/" className="transition hover:text-white">
                     {t('navHome')}
@@ -391,9 +410,13 @@ export default function CustomerLayout() {
                 ) : (
                   <>
                     <li>
-                      <Link to="/login" className="transition hover:text-white">
+                      <button
+                        type="button"
+                        onClick={openLoginModal}
+                        className="text-left transition hover:text-white"
+                      >
                         {t('login')}
-                      </Link>
+                      </button>
                     </li>
                     <li>
                       <Link to="/register" className="transition hover:text-white">
@@ -405,43 +428,43 @@ export default function CustomerLayout() {
               </ul>
             </div>
 
-            {/* Contact & Address */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-wheat-300">
+            {/* Contact & Address (right column on mobile 2-col row) */}
+            <div className="col-span-1 space-y-2 sm:space-y-3">
+              <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-wheat-300 sm:text-xs">
                 {t('footerContactTitle')}
               </h3>
-              <ul className="space-y-2.5 text-xs">
+              <ul className="space-y-1.5 text-[11px] sm:space-y-2.5 sm:text-xs">
                 {(siteSettings.address || siteSettings.addressAm) && (
-                  <li className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-wheat-400" />
-                    <span>{localizedText(siteSettings.address, siteSettings.addressAm)}</span>
+                  <li className="flex items-start gap-1.5 sm:gap-2">
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-wheat-400 sm:h-4 sm:w-4" />
+                    <span className="break-words">{localizedText(siteSettings.address, siteSettings.addressAm)}</span>
                   </li>
                 )}
                 {siteSettings.phone && (
-                  <li className="flex items-center gap-2">
-                    <Phone className="h-4 w-4 shrink-0 text-wheat-400" />
+                  <li className="flex items-center gap-1.5 sm:gap-2">
+                    <Phone className="h-3.5 w-3.5 shrink-0 text-wheat-400 sm:h-4 sm:w-4" />
                     <a
                       href={`tel:${siteSettings.phone.replace(/\s+/g, '')}`}
-                      className="tabular-nums transition hover:text-white"
+                      className="truncate tabular-nums transition hover:text-white"
                     >
                       {siteSettings.phone}
                     </a>
                   </li>
                 )}
                 {siteSettings.secondaryPhone && (
-                  <li className="flex items-center gap-2">
-                    <Phone className="h-4 w-4 shrink-0 text-wheat-400" />
+                  <li className="flex items-center gap-1.5 sm:gap-2">
+                    <Phone className="h-3.5 w-3.5 shrink-0 text-wheat-400 sm:h-4 sm:w-4" />
                     <a
                       href={`tel:${siteSettings.secondaryPhone.replace(/\s+/g, '')}`}
-                      className="tabular-nums transition hover:text-white"
+                      className="truncate tabular-nums transition hover:text-white"
                     >
                       {siteSettings.secondaryPhone}
                     </a>
                   </li>
                 )}
                 {siteSettings.email && (
-                  <li className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 shrink-0 text-wheat-400" />
+                  <li className="flex items-center gap-1.5 sm:gap-2">
+                    <Mail className="h-3.5 w-3.5 shrink-0 text-wheat-400 sm:h-4 sm:w-4" />
                     <a
                       href={`mailto:${siteSettings.email}`}
                       className="truncate transition hover:text-white"
@@ -451,8 +474,8 @@ export default function CustomerLayout() {
                   </li>
                 )}
                 {(siteSettings.workingHours || siteSettings.workingHoursAm) && (
-                  <li className="flex items-start gap-2">
-                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-wheat-400" />
+                  <li className="flex items-start gap-1.5 sm:gap-2">
+                    <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-wheat-400 sm:h-4 sm:w-4" />
                     <span>
                       {t('footerHoursLabel')}:{' '}
                       {localizedText(siteSettings.workingHours, siteSettings.workingHoursAm)}
@@ -463,7 +486,7 @@ export default function CustomerLayout() {
             </div>
 
             {/* Social & Media Links */}
-            <div className="space-y-3">
+            <div className="col-span-2 space-y-2.5 lg:col-span-1 lg:space-y-3">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-wheat-300">
                 {t('footerFollowUsTitle')}
               </h3>
