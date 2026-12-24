@@ -42,9 +42,14 @@ const initiateOrderPayment = async ({ order, customer, provider = 'chapa', retur
 
   const txRef = generateTxRef(order.orderNumber);
   const amount = order.pricingSnapshot.totalAmount;
-  const clientBase = process.env.CLIENT_URL || 'http://localhost:5173';
+  const clientBase = String(process.env.CLIENT_URL || 'http://localhost:5173')
+    .split(',')[0]
+    .trim()
+    .replace(/\/+$/, '');
   const resolvedReturnUrl = returnUrl || `${clientBase}/payment/callback?txRef=${txRef}&orderId=${order._id}`;
-  const callbackBase = process.env.API_PUBLIC_URL || `http://localhost:${process.env.PORT || 5000}`;
+  const callbackBase = (
+    process.env.API_PUBLIC_URL || `http://localhost:${process.env.PORT || 5000}`
+  ).replace(/\/+$/, '');
 
   if (provider === 'chapa' && isConfigured(process.env.CHAPA_SECRET_KEY)) {
     const chapaBase = process.env.CHAPA_BASE_URL || 'https://api.chapa.co/v1';
@@ -154,7 +159,9 @@ const initiateOrderPayment = async ({ order, customer, provider = 'chapa', retur
   }
 
   // Sandbox mode when live Ethiopian gateway credentials are not yet configured
-  if (process.env.NODE_ENV === 'production') {
+  const sandboxAllowed =
+    process.env.NODE_ENV !== 'production' || process.env.ALLOW_PAYMENT_SANDBOX === 'true';
+  if (!sandboxAllowed) {
     throw new ApiError(
       503,
       `Payment gateway (${provider}) credentials are not configured on the server.`

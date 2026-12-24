@@ -110,7 +110,9 @@ const verifyPayment = asyncHandler(async (req, res) => {
  * Development-only sandbox completion endpoint when gateway credentials are unconfigured.
  */
 const completeSandboxPayment = asyncHandler(async (req, res) => {
-  if (process.env.NODE_ENV === 'production') {
+  const sandboxAllowed =
+    process.env.NODE_ENV !== 'production' || process.env.ALLOW_PAYMENT_SANDBOX === 'true';
+  if (!sandboxAllowed) {
     throw new ApiError(403, 'Sandbox payment endpoint is disabled in production.');
   }
 
