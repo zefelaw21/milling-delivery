@@ -12,6 +12,7 @@ import {
   PanelBottom,
   Sliders,
   Store,
+  User,
   Users,
   Wheat,
   X,
@@ -32,6 +33,7 @@ const ADMIN_LINKS = [
   { to: '/admin/users', labelKey: 'navAdminUsers', icon: Users },
   { to: '/admin/reports', labelKey: 'navAdminReports', icon: BarChart3 },
   { to: '/admin/footer', labelKey: 'navAdminFooter', icon: PanelBottom },
+  { to: '/admin/profile', labelKey: 'navProfile', icon: User },
 ];
 
 export default function AdminLayout() {
@@ -42,7 +44,7 @@ export default function AdminLayout() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/');
   };
 
   const linkClass = ({ isActive }) =>

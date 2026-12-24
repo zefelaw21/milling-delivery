@@ -46,61 +46,82 @@ function SocialPlatformIcon({ platform }) {
   switch (String(platform || '').toLowerCase()) {
     case 'telegram':
       return (
-        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="#26A5E4" aria-hidden="true">
           <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
         </svg>
       );
     case 'facebook':
       return (
-        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="#1877F2" aria-hidden="true">
           <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.7V4.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V11H8v3h2.4v8h3.1z" />
         </svg>
       );
     case 'instagram':
       return (
-        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth="2" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="5" />
-          <circle cx="12" cy="12" r="4" />
-          <circle cx="17.5" cy="6.5" r="1" className="fill-current stroke-none" />
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" aria-hidden="true">
+          <defs>
+            <linearGradient id="ig-grad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#F58529" />
+              <stop offset="45%" stopColor="#DD2A7B" />
+              <stop offset="75%" stopColor="#8134AF" />
+              <stop offset="100%" stopColor="#515BD4" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="url(#ig-grad)" strokeWidth="2.2" />
+          <circle cx="12" cy="12" r="4" fill="none" stroke="url(#ig-grad)" strokeWidth="2.2" />
+          <circle cx="17.5" cy="6.5" r="1.2" fill="#DD2A7B" />
         </svg>
       );
     case 'tiktok':
       return (
-        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-          <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.34-6.34V8.81a8.2 8.2 0 004.76 1.52V6.89a4.85 4.85 0 01-1-.2z" />
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" aria-hidden="true">
+          <path
+            d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.34-6.34V8.81a8.2 8.2 0 004.76 1.52V6.89a4.85 4.85 0 01-1-.2z"
+            fill="#25F4EE"
+            transform="translate(-0.7, -0.5)"
+          />
+          <path
+            d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.34-6.34V8.81a8.2 8.2 0 004.76 1.52V6.89a4.85 4.85 0 01-1-.2z"
+            fill="#FE2C55"
+            transform="translate(0.7, 0.5)"
+          />
+          <path
+            d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.34-6.34V8.81a8.2 8.2 0 004.76 1.52V6.89a4.85 4.85 0 01-1-.2z"
+            fill="#0F0F0F"
+          />
         </svg>
       );
     case 'whatsapp':
       return (
-        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="#25D366" aria-hidden="true">
           <path d="M12 2a10 10 0 00-8.66 15l-1.3 4.74 4.87-1.28A10 10 0 1012 2zm5.66 14.12c-.24.67-1.38 1.28-1.91 1.36-.49.07-1.11.1-1.79-.11-.42-.13-.95-.31-1.63-.6-2.87-1.24-4.74-4.14-4.88-4.33-.14-.19-1.17-1.56-1.17-2.97s.74-2.1 1-2.39c.26-.29.57-.36.76-.36h.55c.17 0 .41-.07.64.49.24.57.81 1.98.88 2.12.07.14.12.31.02.5-.09.19-.14.31-.28.48-.14.17-.3.38-.43.51-.14.14-.29.29-.12.58.17.29.74 1.22 1.59 1.98 1.1.98 2.02 1.28 2.31 1.43.29.14.45.12.62-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.64-.14.26.1 1.67.79 1.96.93.29.14.48.22.55.34.07.12.07.7-.17 1.37z" />
         </svg>
       );
     case 'youtube':
       return (
-        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] fill-current" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="#FF0000" aria-hidden="true">
           <path d="M21.58 7.19a2.75 2.75 0 00-1.94-1.95C17.93 4.78 12 4.78 12 4.78s-5.93 0-7.64.46A2.75 2.75 0 002.42 7.2 28.6 28.6 0 002 12a28.6 28.6 0 00.42 4.81 2.75 2.75 0 001.94 1.95c1.71.46 7.64.46 7.64.46s5.93 0 7.64-.46a2.75 2.75 0 001.94-1.95A28.6 28.6 0 0022 12a28.6 28.6 0 00-.42-4.81zM10 15V9l5.2 3L10 15z" />
         </svg>
       );
     case 'twitter':
       return (
-        <svg viewBox="0 0 24 24" className="h-[17px] w-[17px] fill-current" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="#0F1419" aria-hidden="true">
           <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
         </svg>
       );
     case 'linkedin':
       return (
-        <svg viewBox="0 0 24 24" className="h-[17px] w-[17px] fill-current" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="#0A66C2" aria-hidden="true">
           <path d="M19 3a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14m-.5 15.5v-5.3a3.26 3.26 0 00-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 011.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 001.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 00-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
         </svg>
       );
     default:
-      return <Globe className="h-[18px] w-[18px]" />;
+      return <Globe className="h-[18px] w-[18px] text-amber-600" />;
   }
 }
 
 export default function CustomerLayout() {
-  const { user, isAuthenticated, logout, openLoginModal } = useAuth();
+  const { user, isAuthenticated, logout, openLoginModal, openRegisterModal } = useAuth();
   const { lang, toggleLanguage, t, localizedText } = useLanguage();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -164,7 +185,7 @@ export default function CustomerLayout() {
               <Sparkles className="h-3.5 w-3.5" />
               {t('navBuilder')}
             </NavLink>
-            {isAuthenticated && (
+            {isAuthenticated && user?.role === 'customer' && (
               <>
                 <NavLink to="/orders" className={navLinkClass}>
                   <ClipboardList className="h-3.5 w-3.5" />
@@ -232,10 +253,10 @@ export default function CustomerLayout() {
                     <LogIn className="h-3.5 w-3.5" />
                     {t('login')}
                   </button>
-                  <Link to="/register" className="btn-primary py-2 text-xs">
+                  <button type="button" onClick={openRegisterModal} className="btn-primary py-2 text-xs">
                     <UserPlus className="h-3.5 w-3.5" />
                     {t('register')}
-                  </Link>
+                  </button>
                 </div>
               </>
             )}
@@ -278,22 +299,26 @@ export default function CustomerLayout() {
                 </Link>
                 {isAuthenticated ? (
                   <>
-                    <Link
-                      to="/orders"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-espresso hover:bg-stone-100"
-                    >
-                      <ClipboardList className="h-3.5 w-3.5 shrink-0 text-stone-500" />
-                      <span className="truncate">{t('navOrders')}</span>
-                    </Link>
-                    <Link
-                      to="/profile"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-espresso hover:bg-stone-100"
-                    >
-                      <User className="h-3.5 w-3.5 shrink-0 text-stone-500" />
-                      <span className="truncate">{t('navProfile')}</span>
-                    </Link>
+                    {user?.role === 'customer' && (
+                      <>
+                        <Link
+                          to="/orders"
+                          onClick={() => setMobileOpen(false)}
+                          className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-espresso hover:bg-stone-100"
+                        >
+                          <ClipboardList className="h-3.5 w-3.5 shrink-0 text-stone-500" />
+                          <span className="truncate">{t('navOrders')}</span>
+                        </Link>
+                        <Link
+                          to="/profile"
+                          onClick={() => setMobileOpen(false)}
+                          className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-semibold text-espresso hover:bg-stone-100"
+                        >
+                          <User className="h-3.5 w-3.5 shrink-0 text-stone-500" />
+                          <span className="truncate">{t('navProfile')}</span>
+                        </Link>
+                      </>
+                    )}
                     {user?.role === 'admin' && (
                       <Link
                         to="/admin"
@@ -339,14 +364,17 @@ export default function CustomerLayout() {
                       <LogIn className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">{t('login')}</span>
                     </button>
-                    <Link
-                      to="/register"
-                      onClick={() => setMobileOpen(false)}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        openRegisterModal();
+                      }}
                       className="flex items-center gap-1.5 rounded-xl bg-espresso px-2 py-1.5 text-[11px] font-semibold text-white"
                     >
                       <UserPlus className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">{t('register')}</span>
-                    </Link>
+                    </button>
                   </div>
                 )}
               </div>
@@ -363,7 +391,7 @@ export default function CustomerLayout() {
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
           <div className="grid grid-cols-2 gap-5 sm:gap-8 lg:grid-cols-4">
             {/* Brand & About */}
-            <div className="col-span-2 space-y-2.5 lg:col-span-1 lg:space-y-3">
+            <div className="order-1 col-span-2 space-y-2.5 lg:col-span-1 lg:space-y-3">
               <div className="flex items-center gap-2.5 text-white">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-wheat-500/20 text-wheat-400 sm:h-9 sm:w-9">
                   <Wheat className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -378,8 +406,8 @@ export default function CustomerLayout() {
               </p>
             </div>
 
-            {/* Quick Links (left column on mobile 2-col row) */}
-            <div className="col-span-1 space-y-2 sm:space-y-3">
+            {/* Quick Links (right column on mobile 2-col row, 2nd on desktop) */}
+            <div className="order-3 col-span-1 space-y-2 sm:space-y-3 lg:order-2">
               <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-wheat-300 sm:text-xs">
                 {t('footerQuickLinksTitle')}
               </h3>
@@ -395,18 +423,46 @@ export default function CustomerLayout() {
                   </Link>
                 </li>
                 {isAuthenticated ? (
-                  <>
-                    <li>
-                      <Link to="/orders" className="transition hover:text-white">
-                        {t('navOrders')}
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/profile" className="transition hover:text-white">
-                        {t('navProfile')}
-                      </Link>
-                    </li>
-                  </>
+                  user?.role === 'customer' ? (
+                    <>
+                      <li>
+                        <Link to="/orders" className="transition hover:text-white">
+                          {t('navOrders')}
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/profile" className="transition hover:text-white">
+                          {t('navProfile')}
+                        </Link>
+                      </li>
+                    </>
+                  ) : user?.role === 'admin' ? (
+                    <>
+                      <li>
+                        <Link to="/admin" className="transition hover:text-white">
+                          {t('navAdmin')}
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/admin/profile" className="transition hover:text-white">
+                          {t('navProfile')}
+                        </Link>
+                      </li>
+                    </>
+                  ) : (
+                    <>
+                      <li>
+                        <Link to="/delivery" className="transition hover:text-white">
+                          {t('navDelivery')}
+                        </Link>
+                      </li>
+                      <li>
+                        <Link to="/delivery/profile" className="transition hover:text-white">
+                          {t('navProfile')}
+                        </Link>
+                      </li>
+                    </>
+                  )
                 ) : (
                   <>
                     <li>
@@ -419,17 +475,21 @@ export default function CustomerLayout() {
                       </button>
                     </li>
                     <li>
-                      <Link to="/register" className="transition hover:text-white">
+                      <button
+                        type="button"
+                        onClick={openRegisterModal}
+                        className="text-left transition hover:text-white"
+                      >
                         {t('register')}
-                      </Link>
+                      </button>
                     </li>
                   </>
                 )}
               </ul>
             </div>
 
-            {/* Contact & Address (right column on mobile 2-col row) */}
-            <div className="col-span-1 space-y-2 sm:space-y-3">
+            {/* Contact & Address (left column on mobile 2-col row, 3rd on desktop) */}
+            <div className="order-2 col-span-1 space-y-2 sm:space-y-3 lg:order-3">
               <h3 className="text-[11px] font-extrabold uppercase tracking-wider text-wheat-300 sm:text-xs">
                 {t('footerContactTitle')}
               </h3>
@@ -486,7 +546,7 @@ export default function CustomerLayout() {
             </div>
 
             {/* Social & Media Links */}
-            <div className="col-span-2 space-y-2.5 lg:col-span-1 lg:space-y-3">
+            <div className="order-4 col-span-2 space-y-2.5 lg:col-span-1 lg:space-y-3">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-wheat-300">
                 {t('footerFollowUsTitle')}
               </h3>
@@ -502,7 +562,7 @@ export default function CustomerLayout() {
                       rel="noreferrer"
                       title={item.label || item.platform}
                       aria-label={item.label || item.platform}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-stone-200 transition hover:border-wheat-400/60 hover:bg-white/10 hover:text-white"
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-sm transition hover:scale-105 hover:bg-stone-100"
                     >
                       <SocialPlatformIcon platform={item.platform} />
                     </a>

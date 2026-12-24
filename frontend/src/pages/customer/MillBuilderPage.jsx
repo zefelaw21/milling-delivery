@@ -420,22 +420,24 @@ export default function MillBuilderPage() {
         <p className="hidden text-xs text-stone-500 lg:block">{t('builderDesktopHint')}</p>
       </div>
 
-      {/* Mobile Guided 4-Step Progress Bar */}
-      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-sm lg:hidden">
+      {/* Guided Step Progress Bar (3 steps on desktop, 4 steps on mobile) */}
+      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-sm lg:grid-cols-3">
         {MOBILE_STEPS.map((s) => {
-          const active = mobileStep === s.id;
+          const desktopActive = s.id === 3 && mobileStep === 4 ? true : mobileStep === s.id;
           const completed = mobileStep > s.id;
           return (
             <button
               key={s.id}
               type="button"
               onClick={() => {
-                if (s.id <= mobileStep || (s.id === 2 && selectedProduct)) {
+                if (s.id <= mobileStep || (s.id === 2 && selectedProduct) || (s.id === 3 && selectedItems.length > 0)) {
                   goToMobileStep(s.id);
                 }
               }}
-              className={`rounded-xl px-2 py-2 text-center text-[11px] font-extrabold transition ${
-                active
+              className={`rounded-xl px-2 py-2 text-center text-[11px] font-extrabold transition sm:text-xs ${
+                s.id === 4 ? 'lg:hidden' : ''
+              } ${
+                desktopActive
                   ? 'bg-espresso text-white'
                   : completed
                   ? 'bg-emerald-50 text-emerald-800'
@@ -459,7 +461,7 @@ export default function MillBuilderPage() {
         {/* Main Left Column */}
         <div className="space-y-8 lg:col-span-8">
           {/* STEP 1: Product Selection */}
-          <section className={`surface-card p-5 sm:p-6 ${mobileStep === 1 ? 'block' : 'hidden lg:block'}`}>
+          <section className={`surface-card p-4 sm:p-6 ${mobileStep === 1 ? 'block' : 'hidden'}`}>
             <h2 className="text-lg font-extrabold text-espresso">{t('step1Title')}</h2>
             <p className="mt-0.5 text-xs text-stone-500">{t('selectProductPrompt')}</p>
 
@@ -508,17 +510,17 @@ export default function MillBuilderPage() {
           </section>
 
           {/* STEP 2: Dynamic Compatible Ingredient Mixing */}
-          <section className={`surface-card p-4 sm:p-6 ${mobileStep === 2 ? 'block' : 'hidden lg:block'}`}>
-            <div className="mb-3 flex items-center justify-between lg:hidden">
+          <section className={`surface-card p-4 sm:p-6 ${mobileStep === 2 ? 'block' : 'hidden'}`}>
+            <div className="mb-3 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => goToMobileStep(1)}
-                className="btn-secondary px-2.5 py-1 text-[11px]"
+                className="btn-secondary px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs"
               >
-                <ArrowLeft className="h-3 w-3" /> {t('back')}
+                <ArrowLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> {t('back')}
               </button>
               {totalQuantityKg > 0 && (
-                <span className="rounded-full bg-wheat-100 px-2.5 py-0.5 text-[11px] font-extrabold text-wheat-800 tabular-nums">
+                <span className="rounded-full bg-wheat-100 px-2.5 py-0.5 text-[11px] font-extrabold text-wheat-800 tabular-nums sm:px-3 sm:py-1 sm:text-xs">
                   {t('mixTotal')}: {totalQuantityKg} {t('kg')}
                 </span>
               )}
@@ -535,11 +537,6 @@ export default function MillBuilderPage() {
                   </strong>
                 </p>
               </div>
-              {totalQuantityKg > 0 && (
-                <span className="hidden rounded-full bg-wheat-100 px-3 py-1 text-xs font-extrabold text-wheat-800 tabular-nums lg:inline-block">
-                  {t('mixTotal')}: {totalQuantityKg} {t('kg')}
-                </span>
-              )}
             </div>
 
             {loadingProduct ? (
@@ -682,11 +679,11 @@ export default function MillBuilderPage() {
               </div>
             )}
 
-            <div className="mt-5 flex items-center gap-2 lg:hidden">
+            <div className="mt-5 flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => goToMobileStep(1)}
-                className="btn-secondary shrink-0 px-3 py-2 text-[11px]"
+                className="btn-secondary shrink-0 px-3 py-2 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> {t('back')}
               </button>
@@ -694,7 +691,7 @@ export default function MillBuilderPage() {
                 type="button"
                 disabled={selectedItems.length === 0}
                 onClick={() => goToMobileStep(3)}
-                className="btn-amber flex-1 justify-center py-2 text-xs"
+                className="btn-amber flex-1 justify-center py-2 text-xs sm:py-2.5 sm:text-sm"
               >
                 {t('proceedToLocation')} <ArrowRight className="h-3.5 w-3.5" />
               </button>
@@ -702,14 +699,14 @@ export default function MillBuilderPage() {
           </section>
 
           {/* STEP 3: Google Maps Location & Contact Details */}
-          <section className={`surface-card space-y-4 p-4 sm:p-6 ${mobileStep === 3 ? 'block' : 'hidden lg:block'}`}>
-            <div className="flex items-center justify-between lg:hidden">
+          <section className={`surface-card space-y-4 p-4 sm:p-6 ${mobileStep >= 3 ? 'block' : 'hidden'} ${mobileStep === 4 ? 'hidden lg:block' : ''}`}>
+            <div className="flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => goToMobileStep(2)}
-                className="btn-secondary px-2.5 py-1 text-[11px]"
+                className="btn-secondary px-2.5 py-1 text-[11px] sm:px-3 sm:py-1.5 sm:text-xs"
               >
-                <ArrowLeft className="h-3 w-3" /> {t('back')}
+                <ArrowLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> {t('back')}
               </button>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -798,11 +795,11 @@ export default function MillBuilderPage() {
               />
             </div>
 
-            <div className="mt-4 flex items-center gap-2 pt-2 lg:hidden">
+            <div className="mt-4 flex items-center gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => goToMobileStep(2)}
-                className="btn-secondary shrink-0 px-3 py-2 text-[11px]"
+                className="btn-secondary shrink-0 px-3 py-2 text-[11px] sm:px-4 sm:py-2.5 sm:text-xs"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> {t('back')}
               </button>
@@ -815,7 +812,7 @@ export default function MillBuilderPage() {
                   }
                   goToMobileStep(4);
                 }}
-                className="btn-amber flex-1 justify-center py-2 text-xs"
+                className="btn-amber flex-1 justify-center py-2 text-xs lg:hidden"
               >
                 {t('proceedToTotalPayment')} <ArrowRight className="h-3.5 w-3.5" />
               </button>

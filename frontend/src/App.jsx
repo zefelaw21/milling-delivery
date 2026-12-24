@@ -6,6 +6,7 @@ import { OrderBuilderProvider } from './context/OrderBuilderContext';
 
 import ProtectedRoute from './routes/ProtectedRoute';
 import LoginModal from './components/LoginModal';
+import RegisterModal from './components/RegisterModal';
 import CustomerLayout from './layouts/CustomerLayout';
 import AdminLayout from './layouts/AdminLayout';
 import DeliveryLayout from './layouts/DeliveryLayout';
@@ -40,6 +41,7 @@ export default function App() {
           <OrderBuilderProvider>
             <BrowserRouter>
               <LoginModal />
+              <RegisterModal />
               <Routes>
                 {/* Public & Customer Routes */}
                 <Route element={<CustomerLayout />}>
@@ -100,6 +102,7 @@ export default function App() {
                   <Route path="users" element={<AdminUsersPage />} />
                   <Route path="reports" element={<AdminReportsPage />} />
                   <Route path="footer" element={<AdminFooterPage />} />
+                  <Route path="profile" element={<ProfilePage />} />
                 </Route>
 
                 {/* Delivery Personnel Routes */}
@@ -112,6 +115,7 @@ export default function App() {
                   }
                 >
                   <Route index element={<DeliveryDashboardPage />} />
+                  <Route path="profile" element={<ProfilePage />} />
                 </Route>
 
                 <Route path="*" element={<Navigate to="/" replace />} />

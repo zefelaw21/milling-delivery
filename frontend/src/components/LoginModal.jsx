@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Lock, LogIn, Mail, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
 export function LoginFormContent({ onSuccess, onRegisterClick }) {
-  const { login } = useAuth();
+  const { login, openRegisterModal } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [identifier, setIdentifier] = useState('');
@@ -89,20 +89,20 @@ export function LoginFormContent({ onSuccess, onRegisterClick }) {
 
       <p className="text-center text-xs text-stone-500">
         {t('newCustomerQuestion')}{' '}
-        <Link
-          to="/register"
-          onClick={() => onRegisterClick?.()}
+        <button
+          type="button"
+          onClick={() => (onRegisterClick ? onRegisterClick() : openRegisterModal())}
           className="font-bold text-wheat-700 hover:underline"
         >
           {t('createAnAccount')}
-        </Link>
+        </button>
       </p>
     </form>
   );
 }
 
 export default function LoginModal() {
-  const { loginModalOpen, closeLoginModal } = useAuth();
+  const { loginModalOpen, closeLoginModal, openRegisterModal } = useAuth();
   const navigate = useNavigate();
 
   if (!loginModalOpen) return null;
@@ -126,7 +126,10 @@ export default function LoginModal() {
         </button>
 
         <LoginFormContent
-          onRegisterClick={closeLoginModal}
+          onRegisterClick={() => {
+            closeLoginModal();
+            openRegisterModal();
+          }}
           onSuccess={(user) => {
             closeLoginModal();
             if (user.role === 'admin') navigate('/admin');

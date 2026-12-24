@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { Edit3, Plus, Save, Trash2, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+
+const EMPTY_TIER = {
+  name: '',
+  nameAm: '',
+  finenessLevel: 'fine',
+  pricePerKg: 5,
+  productId: '',
+  description: '',
+};
 
 export default function AdminPricingPage() {
   const { t, tGroup, localizedText } = useLanguage();
@@ -9,14 +18,9 @@ export default function AdminPricingPage() {
   const [services, setServices] = useState([]);
   const [products, setProducts] = useState([]);
   const [mobileTab, setMobileTab] = useState('global');
-  const [newTier, setNewTier] = useState({
-    name: '',
-    nameAm: '',
-    finenessLevel: 'fine',
-    pricePerKg: 5,
-    productId: '',
-    description: '',
-  });
+  const [showTierModal, setShowTierModal] = useState(false);
+  const [editingTierId, setEditingTierId] = useState(null);
+  const [tierForm, setTierForm] = useState(EMPTY_TIER);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -47,24 +51,49 @@ export default function AdminPricingPage() {
     }
   };
 
-  const handleCreateTier = async (e) => {
+  const openAddTierModal = () => {
+    setEditingTierId(null);
+    setTierForm(EMPTY_TIER);
+    setShowTierModal(true);
+  };
+
+  const openEditTierModal = (s) => {
+    setEditingTierId(s._id);
+    setTierForm({
+      name: s.name || '',
+      nameAm: s.nameAm || '',
+      finenessLevel: s.finenessLevel || 'fine',
+      pricePerKg: s.pricePerKg ?? 5,
+      productId: s.product?._id || '',
+      description: s.description || '',
+    });
+    setShowTierModal(true);
+  };
+
+  const closeTierModal = () => {
+    setShowTierModal(false);
+    setEditingTierId(null);
+  };
+
+  const handleSaveTier = async (e) => {
     e.preventDefault();
     setError('');
+    setMessage('');
     try {
-      await api.post('/pricing/grinding-services', {
-        ...newTier,
-        pricePerKg: Number(newTier.pricePerKg),
-        productId: newTier.productId || null,
-      });
-      setNewTier({
-        name: '',
-        nameAm: '',
-        finenessLevel: 'fine',
-        pricePerKg: 5,
-        productId: '',
-        description: '',
-      });
-      setMessage(t('tierCreatedMsg'));
+      const payload = {
+        ...tierForm,
+        pricePerKg: Number(tierForm.pricePerKg),
+        productId: tierForm.productId || null,
+      };
+      if (editingTierId) {
+        await api.put(`/pricing/grinding-services/${editingTierId}`, payload);
+        setMessage(t('tierUpdatedMsg'));
+      } else {
+        await api.post('/pricing/grinding-services', payload);
+        setMessage(t('tierCreatedMsg'));
+      }
+      closeTierModal();
+      setTierForm(EMPTY_TIER);
       loadAll();
     } catch (err) {
       setError(err.message);
@@ -224,64 +253,16 @@ export default function AdminPricingPage() {
             mobileTab === 'tiers' ? 'block' : 'hidden lg:block'
           }`}
         >
-          <h2 className="text-base font-extrabold text-espresso">{t('grindingServiceTiersHeading')}</h2>
-          <form onSubmit={handleCreateTier} className="grid gap-2.5 sm:grid-cols-2">
-            <input
-              type="text"
-              required
-              placeholder={t('serviceNameEnPlaceholder')}
-              value={newTier.name}
-              onChange={(e) => setNewTier({ ...newTier, name: e.target.value })}
-              className="input-field"
-            />
-            <input
-              type="text"
-              placeholder={t('nameAmPlaceholder')}
-              value={newTier.nameAm}
-              onChange={(e) => setNewTier({ ...newTier, nameAm: e.target.value })}
-              className="input-field"
-            />
-            <select
-              value={newTier.finenessLevel}
-              onChange={(e) => setNewTier({ ...newTier, finenessLevel: e.target.value })}
-              className="input-field"
-            >
-              <option value="extra_fine">{tGroup('finenessLabels', 'extra_fine')}</option>
-              <option value="fine">{tGroup('finenessLabels', 'fine')}</option>
-              <option value="medium">{tGroup('finenessLabels', 'medium')}</option>
-              <option value="coarse">{tGroup('finenessLabels', 'coarse')}</option>
-              <option value="custom">{tGroup('finenessLabels', 'custom')}</option>
-            </select>
-            <input
-              type="number"
-              required
-              min={0}
-              step="0.5"
-              placeholder={t('priceEtbPerKgPlaceholder')}
-              value={newTier.pricePerKg}
-              onChange={(e) => setNewTier({ ...newTier, pricePerKg: e.target.value })}
-              className="input-field"
-            />
-            <select
-              value={newTier.productId}
-              onChange={(e) => setNewTier({ ...newTier, productId: e.target.value })}
-              className="input-field sm:col-span-2"
-            >
-              <option value="">{t('allProductsGlobalTier')}</option>
-              {products.map((p) => (
-                <option key={p._id} value={p._id}>
-                  {t('specificToProduct', { name: localizedText(p.name, p.nameAm) })}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className="btn-amber sm:col-span-2 justify-center text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-extrabold text-espresso">{t('grindingServiceTiersHeading')}</h2>
+            <button type="button" onClick={openAddTierModal} className="btn-amber text-xs">
               <Plus className="h-3.5 w-3.5" /> {t('addGrindingTierBtn')}
             </button>
-          </form>
+          </div>
 
           <div className="divide-y divide-stone-100 rounded-2xl border border-stone-100">
             {services.map((s) => (
-              <div key={s._id} className="flex items-center justify-between px-4 py-3 text-xs">
+              <div key={s._id} className="flex items-center justify-between gap-2 px-4 py-3 text-xs">
                 <div>
                   <p className="font-bold text-espresso">{localizedText(s.name, s.nameAm)}</p>
                   <p className="text-stone-400">
@@ -291,17 +272,25 @@ export default function AdminPricingPage() {
                       : t('allProductsLabel')}
                   </p>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5">
                   <span className="font-extrabold text-wheat-700 tabular-nums">
                     {s.pricePerKg} {t('etb')}/{t('kg')}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => openEditTierModal(s)}
+                    className="rounded-full p-1.5 text-stone-600 hover:bg-stone-100"
+                    title={t('editTierHeading')}
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={async () => {
                       await api.delete(`/pricing/grinding-services/${s._id}`);
                       loadAll();
                     }}
-                    className="text-red-600 hover:underline"
+                    className="rounded-full p-1.5 text-red-600 hover:bg-red-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -311,6 +300,95 @@ export default function AdminPricingPage() {
           </div>
         </div>
       </div>
+
+      {/* Add / Edit Grinding Service Tier Popup Modal */}
+      {showTierModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-espresso/50 p-4 backdrop-blur-sm"
+          onClick={closeTierModal}
+        >
+          <form
+            onSubmit={handleSaveTier}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md space-y-3.5 rounded-3xl bg-white p-5 shadow-elevated sm:p-6"
+          >
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <h2 className="text-base font-extrabold text-espresso">
+                {editingTierId ? t('editTierHeading') : t('addGrindingTierBtn')}
+              </h2>
+              <button
+                type="button"
+                onClick={closeTierModal}
+                className="rounded-full p-1.5 text-stone-400 hover:bg-stone-100 hover:text-espresso"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                required
+                placeholder={t('serviceNameEnPlaceholder')}
+                value={tierForm.name}
+                onChange={(e) => setTierForm({ ...tierForm, name: e.target.value })}
+                className="input-field"
+              />
+              <input
+                type="text"
+                placeholder={t('nameAmPlaceholder')}
+                value={tierForm.nameAm}
+                onChange={(e) => setTierForm({ ...tierForm, nameAm: e.target.value })}
+                className="input-field"
+              />
+              <select
+                value={tierForm.finenessLevel}
+                onChange={(e) => setTierForm({ ...tierForm, finenessLevel: e.target.value })}
+                className="input-field"
+              >
+                <option value="extra_fine">{tGroup('finenessLabels', 'extra_fine')}</option>
+                <option value="fine">{tGroup('finenessLabels', 'fine')}</option>
+                <option value="medium">{tGroup('finenessLabels', 'medium')}</option>
+                <option value="coarse">{tGroup('finenessLabels', 'coarse')}</option>
+                <option value="custom">{tGroup('finenessLabels', 'custom')}</option>
+              </select>
+              <input
+                type="number"
+                required
+                min={0}
+                step="0.5"
+                placeholder={t('priceEtbPerKgPlaceholder')}
+                value={tierForm.pricePerKg}
+                onChange={(e) => setTierForm({ ...tierForm, pricePerKg: e.target.value })}
+                className="input-field"
+              />
+            </div>
+
+            <select
+              value={tierForm.productId}
+              onChange={(e) => setTierForm({ ...tierForm, productId: e.target.value })}
+              className="input-field"
+            >
+              <option value="">{t('allProductsGlobalTier')}</option>
+              {products.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {t('specificToProduct', { name: localizedText(p.name, p.nameAm) })}
+                </option>
+              ))}
+            </select>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={closeTierModal} className="btn-secondary text-xs">
+                {t('cancelBtn')}
+              </button>
+              <button type="submit" className="btn-amber text-xs">
+                <Plus className="h-3.5 w-3.5" />{' '}
+                {editingTierId ? t('saveChanges') : t('addGrindingTierBtn')}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

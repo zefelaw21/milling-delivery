@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Eye, Search, Truck, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
@@ -27,9 +28,15 @@ const FILTER_STATUSES = [
 
 export default function AdminOrdersPage() {
   const { t, tStatus, tGroup, localizedText, formatMoney } = useLanguage();
+  const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [drivers, setDrivers] = useState([]);
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') || 'all');
+
+  useEffect(() => {
+    const paramStatus = searchParams.get('status');
+    if (paramStatus) setStatusFilter(paramStatus);
+  }, [searchParams]);
   const [search, setSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [assignDriverId, setAssignDriverId] = useState('');

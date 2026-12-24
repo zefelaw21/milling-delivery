@@ -139,7 +139,7 @@ export default function HeroStoryAnimation() {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
 
       {/* Foreground Controls & Actions */}
-      <div className="relative z-10 flex min-h-[290px] flex-col justify-between p-4 sm:min-h-[460px] sm:p-10 md:min-h-[520px] lg:min-h-[560px] lg:px-14 lg:py-10">
+      <div className="relative z-10 flex min-h-[365px] flex-col justify-between p-4 sm:min-h-[460px] sm:p-10 md:min-h-[520px] lg:min-h-[560px] lg:px-14 lg:py-10">
         {/* Top Row */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-wheat-400/40 bg-black/50 px-2.5 py-1 text-[10px] font-semibold text-wheat-200 backdrop-blur-md sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs">

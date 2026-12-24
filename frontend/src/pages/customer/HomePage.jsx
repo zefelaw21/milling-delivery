@@ -186,14 +186,14 @@ export default function HomePage() {
         <section id="ingredients" className="space-y-4 sm:space-y-6">
           <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-wheat-700 sm:text-xs">
+              <span className="hidden text-[10px] font-bold uppercase tracking-widest text-wheat-700 sm:inline sm:text-xs">
                 {t('liveMillInventory')}
               </span>
-              <h2 className="mt-1 text-lg font-extrabold tracking-tight text-espresso sm:text-2xl lg:text-3xl">
+              <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-espresso sm:mt-1 sm:text-2xl lg:text-3xl">
                 {t('allGrainsLegumesSpices')}
               </h2>
             </div>
-            <Link to="/builder" className="text-xs font-bold text-wheat-700 hover:underline sm:text-sm">
+            <Link to="/builder" className="hidden text-xs font-bold text-wheat-700 hover:underline sm:inline sm:text-sm">
               {t('mixIngredientsInCustomMill')}
             </Link>
           </div>

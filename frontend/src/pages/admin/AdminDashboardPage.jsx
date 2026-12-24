@@ -58,17 +58,17 @@ export default function AdminDashboardPage() {
 
   const kpis = dashboard?.kpis || {};
   const cards = [
-    { key: 'totalRevenue', label: t('kpiTotalRevenue'), value: formatMoney(kpis.totalRevenue), icon: TrendingUp, tone: 'text-emerald-700 bg-emerald-50' },
-    { key: 'totalOrders', label: t('kpiTotalOrders'), value: kpis.totalOrders ?? 0, icon: ClipboardList, tone: 'text-espresso bg-stone-100' },
-    { key: 'paidOrders', label: t('kpiPaidOrders'), value: kpis.paidOrders ?? 0, icon: CreditCard, tone: 'text-emerald-700 bg-emerald-50' },
-    { key: 'pendingPayment', label: t('kpiPendingPayment'), value: kpis.pendingOrders ?? 0, icon: Clock, tone: 'text-amber-700 bg-amber-50' },
-    { key: 'ordersInProgress', label: t('kpiOrdersInProgress'), value: kpis.ordersInProgress ?? 0, icon: Cog, tone: 'text-wheat-700 bg-wheat-50' },
-    { key: 'grindingCompleted', label: t('kpiGrindingCompleted'), value: kpis.completedGrindingOrders ?? 0, icon: CheckCircle2, tone: 'text-teal-700 bg-teal-50' },
-    { key: 'outForDelivery', label: t('kpiOutForDelivery'), value: kpis.outForDelivery ?? 0, icon: Truck, tone: 'text-blue-700 bg-blue-50' },
-    { key: 'deliveredOrders', label: t('kpiDeliveredOrders'), value: kpis.deliveredOrders ?? 0, icon: CheckCircle2, tone: 'text-green-700 bg-green-50' },
-    { key: 'totalCustomers', label: t('kpiTotalCustomers'), value: kpis.totalCustomers ?? 0, icon: Users, tone: 'text-espresso bg-stone-100' },
-    { key: 'availableInventory', label: t('kpiAvailableInventory'), value: `${kpis.totalInventoryKg ?? 0} ${t('kg')}`, icon: Boxes, tone: 'text-wheat-800 bg-wheat-100' },
-    { key: 'lowStockAlerts', label: t('kpiLowStockAlerts'), value: kpis.lowStockAlertsCount ?? 0, icon: AlertTriangle, tone: 'text-red-700 bg-red-50' },
+    { key: 'totalRevenue', to: '/admin/reports', label: t('kpiTotalRevenue'), value: formatMoney(kpis.totalRevenue), icon: TrendingUp, tone: 'text-emerald-700 bg-emerald-50' },
+    { key: 'totalOrders', to: '/admin/orders', label: t('kpiTotalOrders'), value: kpis.totalOrders ?? 0, icon: ClipboardList, tone: 'text-espresso bg-stone-100' },
+    { key: 'paidOrders', to: '/admin/payments', label: t('kpiPaidOrders'), value: kpis.paidOrders ?? 0, icon: CreditCard, tone: 'text-emerald-700 bg-emerald-50' },
+    { key: 'pendingPayment', to: '/admin/orders?status=Awaiting%20Payment', label: t('kpiPendingPayment'), value: kpis.pendingOrders ?? 0, icon: Clock, tone: 'text-amber-700 bg-amber-50' },
+    { key: 'ordersInProgress', to: '/admin/orders?status=Grinding%20in%20Progress', label: t('kpiOrdersInProgress'), value: kpis.ordersInProgress ?? 0, icon: Cog, tone: 'text-wheat-700 bg-wheat-50' },
+    { key: 'grindingCompleted', to: '/admin/orders?status=Grinding%20Completed', label: t('kpiGrindingCompleted'), value: kpis.completedGrindingOrders ?? 0, icon: CheckCircle2, tone: 'text-teal-700 bg-teal-50' },
+    { key: 'outForDelivery', to: '/admin/orders?status=Out%20for%20Delivery', label: t('kpiOutForDelivery'), value: kpis.outForDelivery ?? 0, icon: Truck, tone: 'text-blue-700 bg-blue-50' },
+    { key: 'deliveredOrders', to: '/admin/orders?status=Delivered', label: t('kpiDeliveredOrders'), value: kpis.deliveredOrders ?? 0, icon: CheckCircle2, tone: 'text-green-700 bg-green-50' },
+    { key: 'totalCustomers', to: '/admin/users?role=customer', label: t('kpiTotalCustomers'), value: kpis.totalCustomers ?? 0, icon: Users, tone: 'text-espresso bg-stone-100' },
+    { key: 'availableInventory', to: '/admin/ingredients', label: t('kpiAvailableInventory'), value: `${kpis.totalInventoryKg ?? 0} ${t('kg')}`, icon: Boxes, tone: 'text-wheat-800 bg-wheat-100' },
+    { key: 'lowStockAlerts', to: '/admin/ingredients', label: t('kpiLowStockAlerts'), value: kpis.lowStockAlertsCount ?? 0, icon: AlertTriangle, tone: 'text-red-700 bg-red-50' },
   ];
 
   return (
@@ -88,7 +88,11 @@ export default function AdminDashboardPage() {
         {cards.map((c) => {
           const Icon = c.icon;
           return (
-            <div key={c.key} className="surface-card flex items-center justify-between gap-2 p-3.5 sm:p-4">
+            <Link
+              key={c.key}
+              to={c.to}
+              className="surface-card flex items-center justify-between gap-2 p-3.5 transition hover:-translate-y-0.5 hover:border-wheat-400 hover:shadow-elevated sm:p-4"
+            >
               <div className="min-w-0">
                 <p className="truncate text-[11px] font-semibold text-stone-500 sm:text-xs">{c.label}</p>
                 <p className="mt-1 truncate text-base font-extrabold text-espresso tabular-nums sm:text-xl">
@@ -98,7 +102,7 @@ export default function AdminDashboardPage() {
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 ${c.tone}`}>
                 <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>

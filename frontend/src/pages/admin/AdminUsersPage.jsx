@@ -1,12 +1,19 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { UserPlus, Power } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 
 export default function AdminUsersPage() {
   const { t, tGroup } = useLanguage();
+  const [searchParams] = useSearchParams();
   const [users, setUsers] = useState([]);
-  const [roleFilter, setRoleFilter] = useState('all');
+  const [roleFilter, setRoleFilter] = useState(() => searchParams.get('role') || 'all');
+
+  useEffect(() => {
+    const paramRole = searchParams.get('role');
+    if (paramRole) setRoleFilter(paramRole);
+  }, [searchParams]);
   const [mobileTab, setMobileTab] = useState('accounts');
   const [form, setForm] = useState({
     fullName: '',
