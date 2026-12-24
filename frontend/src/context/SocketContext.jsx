@@ -108,7 +108,7 @@ export function SocketProvider({ children }) {
       setPushError(err?.message || 'Push setup failed');
       return false;
     }
-  }, [isAuthenticated, user?.preferredLanguage]);
+  }, [isAuthenticated, user?._id, user?.preferredLanguage]);
 
   const sendTestPush = useCallback(async (delayMs = 3000) => {
     const currentLang = localStorage.getItem('mill_lang') || 'en';

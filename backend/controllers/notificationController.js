@@ -182,12 +182,6 @@ const subscribePush = asyncHandler(async (req, res) => {
     user.preferredLanguage = preferredLanguage;
   }
 
-  // Ensure this browser endpoint belongs only to the currently signed-in account
-  await User.updateMany(
-    { _id: { $ne: req.user._id } },
-    { $pull: { pushSubscriptions: { endpoint } } }
-  );
-
   const existing = (user.pushSubscriptions || []).filter((s) => s.endpoint !== endpoint);
   existing.unshift({
     endpoint,

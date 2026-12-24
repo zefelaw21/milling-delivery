@@ -55,27 +55,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
-    const activeToken = localStorage.getItem('mill_token');
-    if (
-      activeToken &&
-      typeof navigator !== 'undefined' &&
-      'serviceWorker' in navigator &&
-      'PushManager' in window
-    ) {
-      navigator.serviceWorker.ready
-        .then((reg) => reg.pushManager.getSubscription())
-        .then((sub) => {
-          if (sub?.endpoint) {
-            return api.post(
-              '/notifications/push/unsubscribe',
-              { endpoint: sub.endpoint },
-              { headers: { Authorization: `Bearer ${activeToken}` } }
-            );
-          }
-          return null;
-        })
-        .catch(() => {});
-    }
     localStorage.removeItem('mill_token');
     localStorage.removeItem('mill_user');
     setToken(null);
