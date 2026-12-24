@@ -9,6 +9,8 @@ const NOTIFICATION_TYPES = [
   'out_for_delivery',
   'delivered',
   'order_cancelled',
+  'order_appeal',
+  'order_placed',
   'refund_update',
   'low_stock_alert',
   'system',

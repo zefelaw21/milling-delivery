@@ -128,13 +128,17 @@ const getPushPublicKey = asyncHandler(async (_req, res) => {
  * Saves or updates a browser PushSubscription for the current user.
  */
 const subscribePush = asyncHandler(async (req, res) => {
-  const { endpoint, expirationTime = null, keys } = req.body || {};
+  const { endpoint, expirationTime = null, keys, preferredLanguage } = req.body || {};
   if (!endpoint || !keys?.p256dh || !keys?.auth) {
     throw new ApiError(400, 'Valid push subscription endpoint and keys are required.');
   }
 
   const user = await User.findById(req.user._id).select('+pushSubscriptions');
   if (!user) throw new ApiError(404, 'User not found.');
+
+  if (preferredLanguage === 'en' || preferredLanguage === 'am') {
+    user.preferredLanguage = preferredLanguage;
+  }
 
   // Ensure this browser endpoint belongs only to the currently signed-in account
   await User.updateMany(
@@ -165,6 +169,10 @@ const subscribePush = asyncHandler(async (req, res) => {
  * Sends a real Web Push popup to the authenticated user (with optional delay so they can switch apps).
  */
 const sendTestPush = asyncHandler(async (req, res) => {
+  const { preferredLanguage } = req.body || {};
+  if (preferredLanguage === 'en' || preferredLanguage === 'am') {
+    await User.updateOne({ _id: req.user._id }, { $set: { preferredLanguage } });
+  }
   const delayMs = Math.min(5000, Math.max(0, Number(req.body?.delayMs) || 0));
   if (delayMs > 0) {
     await new Promise((resolve) => setTimeout(resolve, delayMs));

@@ -590,13 +590,15 @@ const submitOrderAppeal = asyncHandler(async (req, res) => {
   await order.save();
 
   await notifyAllAdmins({
-    type: 'order_placed',
+    type: 'order_appeal',
     title: `Customer Reply on Cancelled Order (${order.orderNumber})`,
     titleAm: `በተሰረዘ ትዕዛዝ ላይ የደንበኛ መልዕክት (${order.orderNumber})`,
     message,
     messageAm: message,
     relatedOrder: order._id,
-  }).catch(() => {});
+  }).catch((err) => {
+    console.error('Failed to notify admins of customer appeal:', err.message);
+  });
 
   const appealPayload = {
     orderId: order._id,

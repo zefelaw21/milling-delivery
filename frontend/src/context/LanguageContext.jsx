@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import api from '../services/api';
 import { formatEtb, translations } from '../utils/i18n';
 
 const LanguageContext = createContext(null);
@@ -10,15 +11,32 @@ export function LanguageProvider({ children }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  const syncLanguageWithAccount = (next) => {
+    localStorage.setItem('mill_lang', next);
+    try {
+      const savedUser = localStorage.getItem('mill_user');
+      if (savedUser) {
+        const parsed = JSON.parse(savedUser);
+        parsed.preferredLanguage = next;
+        localStorage.setItem('mill_user', JSON.stringify(parsed));
+      }
+      if (localStorage.getItem('mill_token')) {
+        api.patch('/auth/profile', { preferredLanguage: next }).catch(() => {});
+      }
+    } catch {
+      // Ignore storage/network sync error cleanly
+    }
+  };
+
   const toggleLanguage = () => {
     const next = lang === 'en' ? 'am' : 'en';
     setLang(next);
-    localStorage.setItem('mill_lang', next);
+    syncLanguageWithAccount(next);
   };
 
   const setLanguage = (next) => {
     setLang(next);
-    localStorage.setItem('mill_lang', next);
+    syncLanguageWithAccount(next);
   };
 
   const t = (key, vars) => {

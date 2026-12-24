@@ -92,7 +92,11 @@ export function SocketProvider({ children }) {
       }
 
       const subJson = subscription.toJSON();
-      await api.post('/notifications/push/subscribe', subJson);
+      const currentLang = localStorage.getItem('mill_lang') || user?.preferredLanguage || 'en';
+      await api.post('/notifications/push/subscribe', {
+        ...subJson,
+        preferredLanguage: currentLang,
+      });
       setPushSubscribed(true);
       return true;
     } catch (err) {
@@ -100,10 +104,14 @@ export function SocketProvider({ children }) {
       setPushError(err?.message || 'Push setup failed');
       return false;
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.preferredLanguage]);
 
   const sendTestPush = useCallback(async (delayMs = 3000) => {
-    const res = await api.post('/notifications/push/test', { delayMs });
+    const currentLang = localStorage.getItem('mill_lang') || 'en';
+    const res = await api.post('/notifications/push/test', {
+      delayMs,
+      preferredLanguage: currentLang,
+    });
     return res.data;
   }, []);
 
@@ -189,8 +197,9 @@ export function SocketProvider({ children }) {
         'Notification' in window &&
         Notification.permission === 'granted'
       ) {
-        const isAm =
-          user?.preferredLanguage === 'am' || localStorage.getItem('mill_lang') === 'am';
+        const currentLang =
+          localStorage.getItem('mill_lang') || user?.preferredLanguage || 'en';
+        const isAm = currentLang === 'am';
         const title = (isAm && notif.titleAm) || notif.title || 'Alem Smart Mill';
         const body = (isAm && notif.messageAm) || notif.message || '';
         const targetRole = user?.role || 'customer';
