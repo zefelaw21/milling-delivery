@@ -1,12 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Bell, CheckCheck, Trash2, X } from 'lucide-react';
+import { Bell, BellRing, CheckCheck, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function NotificationBell() {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const {
     notifications,
     unreadCount,
@@ -15,6 +15,10 @@ export default function NotificationBell() {
     deleteNotification,
     clearMyNotifications,
     purgeAllNotificationsDatabase,
+    pushPermission,
+    pushSubscribed,
+    enablePushNotifications,
+    disablePushNotifications,
   } = useSocket();
   const { t, localizedText } = useLanguage();
   const [open, setOpen] = useState(false);
@@ -22,6 +26,13 @@ export default function NotificationBell() {
   const [busy, setBusy] = useState(false);
   const [statusNotice, setStatusNotice] = useState('');
   const [panelStyle, setPanelStyle] = useState({});
+  const [promptDismissed, setPromptDismissed] = useState(() => {
+    try {
+      return sessionStorage.getItem('mill_push_prompt_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const buttonRef = useRef(null);
   const dropdownRef = useRef(null);
 
@@ -185,6 +196,36 @@ export default function NotificationBell() {
         </div>
       )}
 
+      {/* Background OS Popup Status Bar */}
+      {pushPermission !== 'unsupported' && (
+        <div className="flex items-center justify-between gap-2 border-b border-stone-100 bg-stone-50/70 px-3.5 py-2 text-[11px]">
+          {pushPermission === 'granted' && pushSubscribed ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                <BellRing className="h-3.5 w-3.5" /> {t('bgAlertsActive')}
+              </span>
+              <button
+                type="button"
+                onClick={disablePushNotifications}
+                className="font-semibold text-stone-400 hover:text-red-600"
+              >
+                {t('turnOffBtn')}
+              </button>
+            </>
+          ) : pushPermission === 'denied' ? (
+            <span className="text-[10px] font-medium text-amber-800">{t('bgAlertsDenied')}</span>
+          ) : (
+            <button
+              type="button"
+              onClick={enablePushNotifications}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-wheat-300 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-espresso transition hover:bg-amber-100"
+            >
+              <BellRing className="h-3.5 w-3.5 text-wheat-700" /> {t('enableBgAlerts')}
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="max-h-[65vh] divide-y divide-stone-100 overflow-y-auto sm:max-h-80">
         {notifications.length === 0 ? (
           <div className="p-6 text-center text-xs text-stone-500">
@@ -255,6 +296,50 @@ export default function NotificationBell() {
       </button>
 
       {dropdownNode && createPortal(dropdownNode, document.body)}
+
+      {isAuthenticated &&
+        pushPermission === 'default' &&
+        !promptDismissed &&
+        createPortal(
+          <div className="fixed bottom-3 left-3 right-3 z-[80] flex items-center justify-between gap-2 rounded-2xl border border-wheat-300 bg-white/95 px-3 py-2.5 shadow-elevated backdrop-blur-md sm:bottom-4 sm:left-auto sm:right-4 sm:max-w-xs">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-wheat-100 text-wheat-700">
+                <BellRing className="h-3.5 w-3.5" />
+              </div>
+              <p className="text-[11px] font-semibold leading-tight text-espresso">
+                {t('bgAlertsPromptTitle')}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={async () => {
+                  await enablePushNotifications();
+                  setPromptDismissed(true);
+                }}
+                className="rounded-full bg-espresso px-2.5 py-1 text-[11px] font-bold text-white hover:bg-wheat-700"
+              >
+                {t('allowBtn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPromptDismissed(true);
+                  try {
+                    sessionStorage.setItem('mill_push_prompt_dismissed', '1');
+                  } catch {
+                    // ignore
+                  }
+                }}
+                aria-label={t('close')}
+                className="flex h-6 w-6 items-center justify-center rounded-full text-stone-400 hover:bg-stone-100 hover:text-espresso"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

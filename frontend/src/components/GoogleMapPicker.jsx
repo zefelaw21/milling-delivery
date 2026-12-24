@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapPin, Navigation, Search, Loader2, Link2, CheckCircle2 } from 'lucide-react';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  cleanAddressString,
+  isValidLatLng,
+  parseGoogleMapsUrlClient,
+} from '../utils/mapsUrl';
 
 const PRESET_ADDIS_HUBS = [
   { label: 'Bole Medhanialem', labelAm: 'ቦሌ መድኃኔዓለም', lat: 8.9974, lng: 38.7892 },
@@ -11,88 +16,6 @@ const PRESET_ADDIS_HUBS = [
   { label: 'Saris / Kaliti', labelAm: 'ሳሪስ / ቃሊቲ', lat: 8.9389, lng: 38.7652 },
   { label: 'Jemo / Lebu', labelAm: 'ጀሞ / ለቡ', lat: 8.9532, lng: 38.7044 },
 ];
-
-const cleanAddressString = (raw = '') =>
-  String(raw)
-    .replace(/^[A-Z0-9]{4,8}\+[A-Z0-9]{2,4},?\s*/i, '')
-    .replace(/,\s*Ethiopia$/i, '')
-    .trim();
-
-const isValidLatLng = (lat, lng) =>
-  Number.isFinite(lat) &&
-  Number.isFinite(lng) &&
-  lat >= -90 &&
-  lat <= 90 &&
-  lng >= -180 &&
-  lng <= 180;
-
-const parseLatLngPair = (text = '') => {
-  const m = String(text)
-    .trim()
-    .match(/^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/);
-  if (!m) return null;
-  const lat = Number(m[1]);
-  const lng = Number(m[2]);
-  return isValidLatLng(lat, lng) ? { latitude: lat, longitude: lng } : null;
-};
-
-const parseGoogleMapsUrlClient = (rawInput = '') => {
-  const input = String(rawInput || '').trim();
-  if (!input) return null;
-
-  let placeName = '';
-  const placeMatch = input.match(/\/maps\/(?:place|search)\/([^/@?]+)/i);
-  if (placeMatch) {
-    try {
-      const decoded = decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')).trim();
-      if (decoded && !/^\d+°/.test(decoded) && !parseLatLngPair(decoded)) {
-        placeName = decoded;
-      }
-    } catch {
-      // Ignore malformed URI components
-    }
-  }
-
-  const direct = parseLatLngPair(input);
-  if (direct) return { ...direct, placeName };
-
-  // Priority 1: Exact pinned marker (!3dLAT!4dLNG) — use last match in URL
-  const dataPinMatches = [...input.matchAll(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/g)];
-  if (dataPinMatches.length > 0) {
-    const last = dataPinMatches[dataPinMatches.length - 1];
-    const lat = Number(last[1]);
-    const lng = Number(last[2]);
-    if (isValidLatLng(lat, lng)) {
-      return { latitude: lat, longitude: lng, placeName };
-    }
-  }
-
-  // Priority 2: Query parameters (q, query, ll, center, destination, daddr, saddr)
-  try {
-    const parsedUrl = new URL(input);
-    for (const key of ['q', 'query', 'll', 'center', 'destination', 'daddr', 'saddr']) {
-      const val = parsedUrl.searchParams.get(key);
-      if (val) {
-        const pair = parseLatLngPair(val);
-        if (pair) return { ...pair, placeName };
-      }
-    }
-  } catch {
-    // Ignore non-URL strings
-  }
-
-  // Priority 3: Viewport (@LAT,LNG)
-  const atMatch = input.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
-  if (atMatch) {
-    const lat = Number(atMatch[1]);
-    const lng = Number(atMatch[2]);
-    if (isValidLatLng(lat, lng)) {
-      return { latitude: lat, longitude: lng, placeName };
-    }
-  }
-
-  return placeName ? { latitude: null, longitude: null, placeName } : null;
-};
 
 const formatGoogleGeocoderResult = (results = []) => {
   if (!results.length) return '';
@@ -243,7 +166,7 @@ export default function GoogleMapPicker({
           new maps.Marker({
             position: { lat: millLocation.latitude, lng: millLocation.longitude },
             map,
-            title: millLocation.name || 'Flour Mill',
+            title: millLocation.name || t('millMarkerTitle'),
             label: 'M',
           });
         }
@@ -252,7 +175,7 @@ export default function GoogleMapPicker({
           position: center,
           map,
           draggable: !readOnly,
-          title: 'Delivery Location',
+          title: t('deliveryMarkerTitle'),
         });
         markerRef.current = marker;
 
@@ -405,7 +328,7 @@ export default function GoogleMapPicker({
         (hub) =>
           hub.label.toLowerCase().includes(qLower) || hub.labelAm.includes(q)
       ).map((hub) => ({
-        formattedAddress: `${localizedText(hub.label, hub.labelAm)}, Addis Ababa`,
+        formattedAddress: `${localizedText(hub.label, hub.labelAm)}, ${t('footerLocation')}`,
         latitude: hub.lat,
         longitude: hub.lng,
       }));

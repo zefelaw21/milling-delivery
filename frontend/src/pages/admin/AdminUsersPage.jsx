@@ -4,6 +4,7 @@ import { KeyRound, UserPlus, Power, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { useRealtimeRefresh } from '../../context/SocketContext';
+import CompactSelect from '../../components/CompactSelect';
 
 const USERS_REALTIME_EVENTS = ['user:updated', 'delivery:updated', 'order:created'];
 
@@ -202,21 +203,23 @@ export default function AdminUsersPage() {
         </form>
 
         <div
-          className={`surface-card min-w-0 overflow-hidden p-4 sm:p-5 lg:col-span-8 ${
+          className={`surface-card min-w-0 p-4 sm:p-5 lg:col-span-8 ${
             mobileTab === 'accounts' ? 'block' : 'hidden lg:block'
           }`}
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold text-espresso">{t('registeredAccountsHeading')}</h2>
-            <select
+            <CompactSelect
               value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="input-field w-full py-1.5 text-xs sm:w-auto"
-            >
-              <option value="all">{t('allRoles')}</option>
-              <option value="customer">{t('customersOption')}</option>
-              <option value="delivery">{t('deliveryPersonnelOption')}</option>
-            </select>
+              onChange={setRoleFilter}
+              className="w-40 sm:w-48"
+              align="right"
+              options={[
+                { value: 'all', label: t('allRoles') },
+                { value: 'customer', label: t('customersOption') },
+                { value: 'delivery', label: t('deliveryPersonnelOption') },
+              ]}
+            />
           </div>
 
           {/* Mobile User Cards */}

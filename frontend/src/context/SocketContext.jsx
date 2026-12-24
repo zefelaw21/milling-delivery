@@ -5,11 +5,104 @@ import api from '../services/api';
 
 const SocketContext = createContext(null);
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i += 1) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+const getInitialPermission = () => {
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+  return Notification.permission;
+};
+
 export function SocketProvider({ children }) {
-  const { token, isAuthenticated } = useAuth();
+  const { user, token, isAuthenticated } = useAuth();
   const [socket, setSocket] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [pushPermission, setPushPermission] = useState(getInitialPermission);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+
+  const registerWebPush = useCallback(async () => {
+    if (
+      !isAuthenticated ||
+      typeof window === 'undefined' ||
+      !('serviceWorker' in navigator) ||
+      !('PushManager' in window) ||
+      !('Notification' in window)
+    ) {
+      return false;
+    }
+
+    if (Notification.permission !== 'granted') return false;
+
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const keyRes = await api.get('/notifications/push/vapid-public-key');
+      const publicKey = keyRes.data?.data?.publicKey;
+      if (!publicKey) return false;
+
+      let subscription = await reg.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        });
+      }
+
+      const subJson = subscription.toJSON();
+      await api.post('/notifications/push/subscribe', subJson);
+      setPushSubscribed(true);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [isAuthenticated]);
+
+  const enablePushNotifications = useCallback(async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setPushPermission('unsupported');
+      return false;
+    }
+
+    try {
+      const perm = await Notification.requestPermission();
+      setPushPermission(perm);
+      if (perm !== 'granted') return false;
+      return await registerWebPush();
+    } catch {
+      return false;
+    }
+  }, [registerWebPush]);
+
+  const disablePushNotifications = useCallback(async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          await api.post('/notifications/push/unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
+          await sub.unsubscribe();
+        }
+      }
+    } finally {
+      setPushSubscribed(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && pushPermission === 'granted') {
+      registerWebPush();
+    } else if (!isAuthenticated) {
+      setPushSubscribed(false);
+    }
+  }, [isAuthenticated, pushPermission, registerWebPush]);
 
   const fetchNotifications = useCallback(async () => {
     if (!isAuthenticated) {
@@ -45,6 +138,42 @@ export function SocketProvider({ children }) {
     client.on('notification:new', (notif) => {
       setNotifications((prev) => [notif, ...prev]);
       setUnreadCount((c) => c + 1);
+
+      // Show immediate OS popup when user is on another tab (e.g., YouTube/Facebook)
+      if (
+        typeof document !== 'undefined' &&
+        document.hidden &&
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
+        const isAm =
+          user?.preferredLanguage === 'am' || localStorage.getItem('mill_lang') === 'am';
+        const title = (isAm && notif.titleAm) || notif.title || 'Alem Smart Mill';
+        const body = (isAm && notif.messageAm) || notif.message || '';
+        const targetUrl =
+          user?.role === 'admin'
+            ? '/admin/orders'
+            : user?.role === 'delivery'
+            ? '/delivery'
+            : notif.relatedOrder
+            ? `/orders/${notif.relatedOrder}`
+            : '/orders';
+
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.ready
+            .then((reg) =>
+              reg.showNotification(title, {
+                body,
+                icon: '/icons/icon-192.png',
+                badge: '/icons/icon-192.png',
+                tag: String(notif._id),
+                data: { url: targetUrl },
+              })
+            )
+            .catch(() => {});
+        }
+      }
     });
 
     client.on('notifications:cleared', () => {
@@ -61,7 +190,7 @@ export function SocketProvider({ children }) {
     return () => {
       client.disconnect();
     };
-  }, [token, isAuthenticated, fetchNotifications]);
+  }, [token, isAuthenticated, user?.role, user?.preferredLanguage, fetchNotifications]);
 
   const markAsRead = async (id) => {
     await api.patch(`/notifications/${id}/read`);
@@ -113,6 +242,10 @@ export function SocketProvider({ children }) {
         deleteNotification,
         clearMyNotifications,
         purgeAllNotificationsDatabase,
+        pushPermission,
+        pushSubscribed,
+        enablePushNotifications,
+        disablePushNotifications,
       }}
     >
       {children}

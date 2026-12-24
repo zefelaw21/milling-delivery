@@ -6,6 +6,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useRealtimeRefresh } from '../../context/SocketContext';
 import StatusBadge from '../../components/StatusBadge';
 import GoogleMapPicker from '../../components/GoogleMapPicker';
+import CompactSelect from '../../components/CompactSelect';
 
 const ADMIN_ORDERS_REALTIME_EVENTS = [
   'order:created',
@@ -83,7 +84,7 @@ export default function AdminOrdersPage() {
     const list = await loadOrders();
     if (selectedOrder) {
       const fresh = list.find((o) => o._id === selectedOrder._id);
-      if (fresh) setSelectedOrder(fresh);
+      setSelectedOrder(fresh || null);
     }
     api
       .get('/users?role=delivery&isActive=true')
@@ -245,29 +246,27 @@ export default function AdminOrdersPage() {
       )}
 
       {/* Filters */}
-      <div className="surface-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+      <div className="surface-card flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-stone-400 sm:top-3" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-stone-400 sm:top-3 sm:h-4 sm:w-4" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('searchOrdersPlaceholder')}
-            className="input-field pl-9"
+            className="input-field py-1.5 pl-8 text-xs sm:py-2.5 sm:pl-9 sm:text-sm"
           />
         </div>
-        <select
+        <CompactSelect
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="input-field w-full sm:w-auto"
-        >
-          <option value="all">{t('allStatuses')}</option>
-          {FILTER_STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {tStatus(st)}
-            </option>
-          ))}
-        </select>
+          onChange={setStatusFilter}
+          className="w-full sm:w-48"
+          align="right"
+          options={[
+            { value: 'all', label: t('allStatuses') },
+            ...FILTER_STATUSES.map((st) => ({ value: st, label: tStatus(st) })),
+          ]}
+        />
       </div>
 
       {/* Mobile Orders Cards */}

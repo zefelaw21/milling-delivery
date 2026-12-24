@@ -3,9 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Loader2, ShieldAlert, XCircle } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { useOrderBuilder } from '../../context/OrderBuilderContext';
 
 export default function PaymentCallbackPage() {
   const { t, formatMoney } = useLanguage();
+  const { resetBuilder } = useOrderBuilder();
   const [searchParams] = useSearchParams();
   const txRef = searchParams.get('txRef') || searchParams.get('trx_ref');
   const orderId = searchParams.get('orderId');
@@ -22,6 +24,7 @@ export default function PaymentCallbackPage() {
       .get(`/payments/verify/${txRef}`)
       .then((res) => {
         setResult(res.data.data);
+        resetBuilder();
         setState('success');
       })
       .catch((err) => {
@@ -36,6 +39,7 @@ export default function PaymentCallbackPage() {
     try {
       const res = await api.post('/payments/sandbox/complete', { txRef, outcome });
       setResult(res.data.data);
+      if (outcome === 'success') resetBuilder();
       setState(outcome === 'success' ? 'success' : 'cancelled');
     } catch (err) {
       setError(err.message);

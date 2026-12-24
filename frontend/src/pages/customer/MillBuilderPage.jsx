@@ -79,16 +79,18 @@ export default function MillBuilderPage() {
   }, []);
 
   useEffect(() => {
-    if (user?.phone && !deliveryLocation.contactPhone) {
-      setDeliveryLocation((prev) => ({
-        ...prev,
-        contactPhone: user.phone,
-        addressText: user.defaultAddress?.streetDetails || prev.addressText,
-        latitude: user.defaultAddress?.latitude || prev.latitude,
-        longitude: user.defaultAddress?.longitude || prev.longitude,
-      }));
+    if (!user) {
+      setDeliveryLocation((prev) => ({ ...prev, contactPhone: '' }));
+      return;
     }
-  }, [user]);
+    setDeliveryLocation((prev) => ({
+      ...prev,
+      contactPhone: user.phone || prev.contactPhone || '',
+      addressText: user.defaultAddress?.streetDetails || prev.addressText,
+      latitude: user.defaultAddress?.latitude || prev.latitude,
+      longitude: user.defaultAddress?.longitude || prev.longitude,
+    }));
+  }, [user?._id]);
 
   const handleSelectProduct = async (productId, { advanceStep = false } = {}) => {
     setError('');
@@ -381,6 +383,11 @@ export default function MillBuilderPage() {
             </button>
           ))}
         </div>
+        {provider === 'chapa' && (
+          <p className="text-center text-[10px] text-stone-400">
+            {t('chapaChannelsHint')}
+          </p>
+        )}
       </div>
 
       <button

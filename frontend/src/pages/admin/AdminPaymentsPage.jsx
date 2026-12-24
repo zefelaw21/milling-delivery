@@ -4,6 +4,7 @@ import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { useRealtimeRefresh } from '../../context/SocketContext';
 import ReceiptModal from '../../components/ReceiptModal';
+import CompactSelect from '../../components/CompactSelect';
 
 const PAYMENT_REALTIME_EVENTS = [
   'payment:updated',
@@ -90,17 +91,19 @@ export default function AdminPaymentsPage() {
           <p className="text-xs text-stone-500">{t('paymentTransactionsSubtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <CompactSelect
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="input-field w-auto py-2 text-xs"
-          >
-            <option value="all">{t('allStatuses')}</option>
-            <option value="success">{tGroup('paymentStatusLabels', 'success')}</option>
-            <option value="pending">{tGroup('paymentStatusLabels', 'pending')}</option>
-            <option value="failed">{tGroup('paymentStatusLabels', 'failed')}</option>
-            <option value="refunded">{tGroup('paymentStatusLabels', 'refunded')}</option>
-          </select>
+            onChange={setStatusFilter}
+            className="w-36 sm:w-44"
+            align="right"
+            options={[
+              { value: 'all', label: t('allStatuses') },
+              { value: 'success', label: tGroup('paymentStatusLabels', 'success') },
+              { value: 'pending', label: tGroup('paymentStatusLabels', 'pending') },
+              { value: 'failed', label: tGroup('paymentStatusLabels', 'failed') },
+              { value: 'refunded', label: tGroup('paymentStatusLabels', 'refunded') },
+            ]}
+          />
           {payments.length > 0 && (
             <button
               type="button"

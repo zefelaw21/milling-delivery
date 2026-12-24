@@ -1,8 +1,9 @@
-const { Notification } = require('../models');
+const { Notification, User } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { parsePagination } = require('../utils/pagination');
 const { getSocketServer, emitRealtimeEvent } = require('../services/notificationService');
+const { getVapidPublicKey } = require('../services/pushService');
 
 /**
  * GET /api/v1/notifications
@@ -110,6 +111,66 @@ const purgeAllNotifications = asyncHandler(async (_req, res) => {
   });
 });
 
+/**
+ * GET /api/v1/notifications/push/vapid-public-key
+ * Returns the public VAPID key needed by browsers to subscribe for Web Push popups.
+ */
+const getPushPublicKey = asyncHandler(async (_req, res) => {
+  const publicKey = await getVapidPublicKey();
+  res.json({
+    success: true,
+    data: { publicKey },
+  });
+});
+
+/**
+ * POST /api/v1/notifications/push/subscribe
+ * Saves or updates a browser PushSubscription for the current user.
+ */
+const subscribePush = asyncHandler(async (req, res) => {
+  const { endpoint, expirationTime = null, keys } = req.body || {};
+  if (!endpoint || !keys?.p256dh || !keys?.auth) {
+    throw new ApiError(400, 'Valid push subscription endpoint and keys are required.');
+  }
+
+  const user = await User.findById(req.user._id).select('+pushSubscriptions');
+  if (!user) throw new ApiError(404, 'User not found.');
+
+  const existing = (user.pushSubscriptions || []).filter((s) => s.endpoint !== endpoint);
+  existing.unshift({
+    endpoint,
+    expirationTime,
+    keys: { p256dh: keys.p256dh, auth: keys.auth },
+    userAgent: String(req.headers['user-agent'] || '').slice(0, 200),
+    createdAt: new Date(),
+  });
+  user.pushSubscriptions = existing.slice(0, 5);
+  await user.save();
+
+  res.json({
+    success: true,
+    message: 'Background popup notifications enabled.',
+  });
+});
+
+/**
+ * POST /api/v1/notifications/push/unsubscribe
+ * Removes a browser PushSubscription for the current user.
+ */
+const unsubscribePush = asyncHandler(async (req, res) => {
+  const { endpoint } = req.body || {};
+  if (endpoint) {
+    await User.updateOne(
+      { _id: req.user._id },
+      { $pull: { pushSubscriptions: { endpoint } } }
+    );
+  }
+  res.json({
+    success: true,
+    message: 'Background popup notifications disabled for this device.',
+  });
+});
+
 module.exports = {
   listMyNotifications,
   markAsRead,
@@ -117,4 +178,7 @@ module.exports = {
   deleteNotification,
   clearMyNotifications,
   purgeAllNotifications,
+  getPushPublicKey,
+  subscribePush,
+  unsubscribePush,
 };

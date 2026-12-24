@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
@@ -8,8 +9,6 @@ import ProtectedRoute from './routes/ProtectedRoute';
 import LoginModal from './components/LoginModal';
 import RegisterModal from './components/RegisterModal';
 import CustomerLayout from './layouts/CustomerLayout';
-import AdminLayout from './layouts/AdminLayout';
-import DeliveryLayout from './layouts/DeliveryLayout';
 
 import HomePage from './pages/customer/HomePage';
 import MillBuilderPage from './pages/customer/MillBuilderPage';
@@ -18,19 +17,27 @@ import OrdersPage from './pages/customer/OrdersPage';
 import OrderTrackingPage from './pages/customer/OrderTrackingPage';
 import ProfilePage from './pages/customer/ProfilePage';
 
-import RegisterPage from './pages/auth/RegisterPage';
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
+const AdminProductsPage = lazy(() => import('./pages/admin/AdminProductsPage'));
+const AdminIngredientsPage = lazy(() => import('./pages/admin/AdminIngredientsPage'));
+const AdminPricingPage = lazy(() => import('./pages/admin/AdminPricingPage'));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
+const AdminPaymentsPage = lazy(() => import('./pages/admin/AdminPaymentsPage'));
+const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage'));
+const AdminFooterPage = lazy(() => import('./pages/admin/AdminFooterPage'));
 
-import AdminDashboardPage from './pages/admin/AdminDashboardPage';
-import AdminOrdersPage from './pages/admin/AdminOrdersPage';
-import AdminProductsPage from './pages/admin/AdminProductsPage';
-import AdminIngredientsPage from './pages/admin/AdminIngredientsPage';
-import AdminPricingPage from './pages/admin/AdminPricingPage';
-import AdminUsersPage from './pages/admin/AdminUsersPage';
-import AdminPaymentsPage from './pages/admin/AdminPaymentsPage';
-import AdminReportsPage from './pages/admin/AdminReportsPage';
-import AdminFooterPage from './pages/admin/AdminFooterPage';
+const DeliveryLayout = lazy(() => import('./layouts/DeliveryLayout'));
+const DeliveryDashboardPage = lazy(() => import('./pages/delivery/DeliveryDashboardPage'));
 
-import DeliveryDashboardPage from './pages/delivery/DeliveryDashboardPage';
+function RouteLoader() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-wheat-600 border-t-transparent" />
+    </div>
+  );
+}
 
 export default function App() {
   return (
@@ -41,13 +48,14 @@ export default function App() {
             <BrowserRouter>
               <LoginModal />
               <RegisterModal />
+              <Suspense fallback={<RouteLoader />}>
               <Routes>
                 {/* Public & Customer Routes */}
                 <Route element={<CustomerLayout />}>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/builder" element={<MillBuilderPage />} />
                   <Route path="/login" element={<Navigate to="/" replace />} />
-                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/register" element={<Navigate to="/" replace />} />
 
                   <Route
                     path="/payment/callback"
@@ -119,6 +127,7 @@ export default function App() {
 
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              </Suspense>
             </BrowserRouter>
           </OrderBuilderProvider>
         </SocketProvider>

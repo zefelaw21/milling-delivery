@@ -77,12 +77,13 @@ const createDeliveryPersonnel = asyncHandler(async (req, res) => {
     },
   });
 
+  emitRealtimeEvent('user:updated', { userId: user._id, role: user.role }, { roles: ['admin'] });
+
   res.status(201).json({
     success: true,
     message: 'Delivery personnel created successfully',
     data: user.toJSON(),
   });
-  emitRealtimeEvent('user:updated', { userId: user._id, role: user.role }, { roles: ['admin'] });
 });
 
 /**

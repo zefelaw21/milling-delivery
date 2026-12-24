@@ -19,10 +19,8 @@ export const translations = {
     installApp: 'Install App',
 
     // Hero & Home
-    heroBadge: 'Stone-Milled • Batch Traceable • Addis Ababa',
-    heroTitle: 'Custom-Milled Ethiopian Flour, Mixed to Your Exact KG.',
-    heroSubtitle:
-      'Choose Shiro, Beso, Kolo, or Berbere first, blend your preferred grains with live stock transparency, pin your delivery location on Google Maps, and pay securely before milling begins.',
+    muteVideo: 'Mute',
+    unmuteVideo: 'Unmute',
     startCustomOrder: 'Build Custom Mix',
     browseProducts: 'Explore Products',
     freshlyPreparedProducts: 'Freshly Prepared Products',
@@ -43,8 +41,6 @@ export const translations = {
     // Builder
     interactiveCustomMill: 'Interactive Custom Mill',
     buildCustomFlourMix: 'Build Your Custom Flour Mix',
-    builderDesktopHint:
-      'Step 1: Choose final product → Step 2: Mix ingredients in KG → Step 3: Location & Pay',
     step1Title: '1. Choose Final Product',
     step2Title: '2. Mix Your Ingredients (KG)',
     step3Title: '3. Delivery Location & Checkout',
@@ -59,7 +55,6 @@ export const translations = {
     compatibleIngredients: 'Compatible Ingredients',
     addIngredient: 'Add to Mix',
     removeIngredient: 'Remove',
-    proceedToMix: 'Proceed to Mix Ingredients',
     back: 'Back',
     proceedToLocation: 'Proceed to Location',
     calculatingRoadKm: 'Calculating road KM...',
@@ -90,9 +85,9 @@ export const translations = {
     preparationCost: 'Preparation Cost',
     deliveryCost: 'Delivery Cost',
     totalAmount: 'Total Payment',
-    roadDistance: 'Road Distance',
     noCashbackTitle: 'No Cash Back or Return After Payment',
     selectPaymentGateway: 'Select Ethiopian Payment Gateway',
+    chapaChannelsHint: 'Includes CBE, CBE Birr, Abyssinia, Telebirr & Cards',
     processing: 'Processing...',
     orderNow: 'ORDER NOW & PAY',
     loginToOrderPay: 'Log In to Order & Pay',
@@ -111,15 +106,12 @@ export const translations = {
     errEnterPhoneFirst: 'Please enter your delivery contact phone number first.',
     availableStock: 'Available',
     outOfStock: 'Out of Stock',
-    perKg: '/ KG',
-    perKm: '/ KM',
     etb: 'ETB',
     kg: 'KG',
     km: 'KM',
 
     // Customer Orders & Tracking & Profile & Callback & Auth
     noOrdersYet: 'No orders yet',
-    trackOrdersSubtitle: 'Track active milling and review past orders',
     newCustomOrder: '+ New Order',
     clearOrdersBtn: 'Clear All',
     clearHistoryBtn: 'Clear History',
@@ -137,9 +129,6 @@ export const translations = {
     orderNotFound: 'Order not found.',
     placedOn: 'Placed',
     completePaymentNow: 'Complete Payment Now',
-    courierArrivedTitle: 'Courier Arrived — Delivery Handover Code',
-    courierArrivedDesc:
-      'Share this 6-digit code with your driver ONLY after you receive and inspect your flour order.',
     verificationCodeLabel: 'Verification Code',
     liveMillingDeliveryProgress: 'Live Milling & Delivery Progress',
     customGrainMixReceipt: 'Custom Grain Mix & Receipt',
@@ -216,6 +205,12 @@ export const translations = {
     cancel: 'Cancel',
     removeNotification: 'Remove notification',
     dbNotificationsCleared: 'All notifications cleared from database.',
+    enableBgAlerts: 'Enable Popups Over Other Apps / Sites',
+    bgAlertsActive: 'Outside-app popup alerts active',
+    bgAlertsDenied: 'Notifications blocked in browser settings. Enable them to see popups over other apps.',
+    bgAlertsPromptTitle: 'Get live popups even on other sites',
+    allowBtn: 'Allow',
+    turnOffBtn: 'Off',
     noNotificationsYet: 'No notifications yet.',
 
     // Receipt Modal
@@ -236,6 +231,8 @@ export const translations = {
     searchBtn: 'Search',
     searchingPlace: 'Searching...',
     searchResultsHint: 'Available matches (tap to switch):',
+    millMarkerTitle: 'Flour Mill',
+    deliveryMarkerTitle: 'Delivery Location',
     locationNotFound:
       'No matching location found. Try another street/landmark or paste a Google Maps link.',
     useMyGps: 'Use My GPS',
@@ -491,7 +488,6 @@ export const translations = {
     allRoles: 'All Roles',
     customersOption: 'Customers',
     deliveryPersonnelOption: 'Delivery Personnel',
-    adminsOption: 'Admins',
     activeLabel: 'Active',
     deactivatedLabel: 'Deactivated',
     activateBtn: 'Activate',
@@ -499,7 +495,6 @@ export const translations = {
     colUser: 'User',
     colRole: 'Role',
     colPhone: 'Phone',
-    colToggle: 'Toggle',
     resetPasswordBtn: 'Reset Password',
     resetPasswordTitle: 'Reset Password for {name}',
     newPasswordLabel: 'New Password',
@@ -627,10 +622,8 @@ export const translations = {
     installApp: 'መተግበሪያ ጫን',
 
     // Hero & Home
-    heroBadge: 'በዘመናዊ ወፍጮ የተፈጨ • ትኩስ እና ንጹህ • አዲስ አበባ',
-    heroTitle: 'በመረጡት የእህል መጠን እና ድብልቅ የሚፈጭ የኢትዮጵያ ዱቄት።',
-    heroSubtitle:
-      'መጀመሪያ ሽሮ፣ በሶ፣ ቆሎ ወይም በርበሬ ይምረጡ፤ ተስማሚ እህሎችን በኪሎግራም ይቀላቅሉ፤ አድራሻዎን በGoogle Maps ያሳዩ እና ክፍያ ሲረጋገጥ ወዲያውኑ ይፈጫል።',
+    muteVideo: 'ድምፅ ዝጋ',
+    unmuteVideo: 'ድምፅ ክፈት',
     startCustomOrder: 'ብጁ ትዕዛዝ ይጀምሩ',
     browseProducts: 'ምርቶችን ይመልከቱ',
     freshlyPreparedProducts: 'በትኩስነት የተዘጋጁ ምርቶች',
@@ -651,8 +644,6 @@ export const translations = {
     // Builder
     interactiveCustomMill: 'በይነተገናኝ ብጁ ወፍጮ',
     buildCustomFlourMix: 'ብጁ የዱቄት ድብልቅዎን ይፍጠሩ',
-    builderDesktopHint:
-      'ደረጃ 1፡ ምርት ይምረጡ → ደረጃ 2፡ እህሎችን በኪ.ግ ይቀላቅሉ → ደረጃ 3፡ አድራሻ እና ክፍያ',
     step1Title: '1. የሚዘጋጀውን ምርት ይምረጡ',
     step2Title: '2. እህሎችን በኪ.ግ ይቀላቅሉ',
     step3Title: '3. መድረሻ አድራሻ እና ክፍያ',
@@ -667,7 +658,6 @@ export const translations = {
     compatibleIngredients: 'ተስማሚ እህሎች እና ቅመሞች',
     addIngredient: 'ጨምር',
     removeIngredient: 'አስወግድ',
-    proceedToMix: 'እህሎችን ወደ መቀላቀል ይቀጥሉ',
     back: 'ተመለስ',
     proceedToLocation: 'ወደ አድራሻ ይቀጥሉ',
     calculatingRoadKm: 'የመንገድ ኪ.ሜ በመሰላት ላይ...',
@@ -698,9 +688,9 @@ export const translations = {
     preparationCost: 'የዝግጅት ዋጋ',
     deliveryCost: 'የማድረስ ዋጋ',
     totalAmount: 'ጠቅላላ ክፍያ',
-    roadDistance: 'የመንገድ ርቀት',
     noCashbackTitle: 'ከክፍያ በኋላ ገንዘብ ተመላሽ ወይም መመለስ የለም',
     selectPaymentGateway: 'የኢትዮጵያ የክፍያ መንገድ ይምረጡ',
+    chapaChannelsHint: 'ሲቢኢ፣ ሲቢኢ ብር፣ አቢሲኒያ፣ ቴሌብር እና ካርዶችን ያካትታል',
     processing: 'በሂደት ላይ...',
     orderNow: 'አሁን ይዘዙ እና ይክፈሉ',
     loginToOrderPay: 'ለማዘዝ እና ለመክፈል ይግቡ',
@@ -719,15 +709,12 @@ export const translations = {
     errEnterPhoneFirst: 'እባክዎ መጀመሪያ የመድረሻ መገናኛ ስልክ ቁጥርዎን ያስገቡ።',
     availableStock: 'ያለ ክምችት',
     outOfStock: 'አልቋል',
-    perKg: '/ ኪ.ግ',
-    perKm: '/ ኪ.ሜ',
     etb: 'ብር',
     kg: 'ኪ.ግ',
     km: 'ኪ.ሜ',
 
     // Customer Orders & Tracking & Profile & Callback & Auth
     noOrdersYet: 'እስካሁን ትዕዛዝ የለም',
-    trackOrdersSubtitle: 'በሂደት ላይ ያሉ ትዕዛዞችን ይከታተሉ እና ያለፉትን ይመልከቱ',
     newCustomOrder: '+ አዲስ ትዕዛዝ',
     clearOrdersBtn: 'ሁሉንም አጥፋ',
     clearHistoryBtn: 'ታሪክ አጽዳ',
@@ -745,9 +732,6 @@ export const translations = {
     orderNotFound: 'ትዕዛዙ አልተገኘም።',
     placedOn: 'የታዘዘበት',
     completePaymentNow: 'ክፍያውን አሁን ያጠናቅቁ',
-    courierArrivedTitle: 'አድራሹ ደርሷል — የርክክብ ማረጋገጫ ኮድ',
-    courierArrivedDesc:
-      'ዱቄትዎን ተቀብለው እና አረጋግጠው ሲጨርሱ ብቻ ይህን ባለ 6 አሃዝ ኮድ ለአድራሹ ይስጡ።',
     verificationCodeLabel: 'የማረጋገጫ ኮድ',
     liveMillingDeliveryProgress: 'የቀጥታ የወፍጮ እና የአቅርቦት ሂደት',
     customGrainMixReceipt: 'ብጁ የእህል ድብልቅ እና ደረሰኝ',
@@ -823,6 +807,12 @@ export const translations = {
     cancel: 'ተው',
     removeNotification: 'ማሳወቂያ አስወግድ',
     dbNotificationsCleared: 'ሁሉም ማሳወቂያዎች ከዳታቤዝ ተጸድተዋል።',
+    enableBgAlerts: 'ከመተግበሪያ ውጭ ብቅ-ባይ ማሳወቂያ አንቃ',
+    bgAlertsActive: 'ከሌሎች ገጾች በላይ ማሳወቂያ ነቅቷል',
+    bgAlertsDenied: 'በአሳሹ ቅንብር ማሳወቂያ ታግዷል። በሌሎች ገጾች ላይ ለማየት ይፍቀዱ።',
+    bgAlertsPromptTitle: 'ሌላ ገጽ ላይ ሲሆኑም ብቅ-ባይ ማሳወቂያ ያግኙ',
+    allowBtn: 'ፍቀድ',
+    turnOffBtn: 'አጥፋ',
     noNotificationsYet: 'እስካሁን ምንም ማሳወቂያ የለም።',
 
     // Receipt Modal
@@ -843,6 +833,8 @@ export const translations = {
     searchBtn: 'ፈልግ',
     searchingPlace: 'በመፈለግ ላይ...',
     searchResultsHint: 'የተገኙ ቦታዎች (ለመምረጥ ይንኩ):',
+    millMarkerTitle: 'ወፍጮ ቤት',
+    deliveryMarkerTitle: 'የመድረሻ ቦታ',
     locationNotFound:
       'ተዛማጅ ቦታ አልተገኘም። ሌላ የመንገድ ወይም የቦታ ስም ይሞክሩ ወይም የGoogle Maps አገናኝ ይለጥፉ።',
     useMyGps: 'የእኔን GPS ተጠቀም',
@@ -1097,7 +1089,6 @@ export const translations = {
     allRoles: 'ሁሉም ሚናዎች',
     customersOption: 'ደንበኞች',
     deliveryPersonnelOption: 'አድራሾች',
-    adminsOption: 'አስተዳዳሪዎች',
     activeLabel: 'ንቁ',
     deactivatedLabel: 'የታገደ',
     activateBtn: 'አንቃ',
@@ -1105,7 +1096,6 @@ export const translations = {
     colUser: 'ተጠቃሚ',
     colRole: 'ሚና',
     colPhone: 'ስልክ',
-    colToggle: 'ሁኔታ ቀይር',
     resetPasswordBtn: 'የይለፍ ቃል ቀይር',
     resetPasswordTitle: 'ለ{name} የይለፍ ቃል ቀይር',
     newPasswordLabel: 'አዲስ የይለፍ ቃል',

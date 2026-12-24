@@ -44,7 +44,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    if (!localStorage.getItem('mill_token')) {
+    if (!token) {
       setLoading(false);
       return;
     }
@@ -58,7 +58,7 @@ export function AuthProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, [logout]);
+  }, [token, logout]);
 
   useEffect(() => {
     refreshProfile();

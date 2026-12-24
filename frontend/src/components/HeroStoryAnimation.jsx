@@ -153,7 +153,7 @@ export default function HeroStoryAnimation() {
             <button
               type="button"
               onClick={toggleMute}
-              aria-label={isMuted ? 'Unmute' : 'Mute'}
+              aria-label={isMuted ? t('unmuteVideo') : t('muteVideo')}
               className="flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-black/50 text-white backdrop-blur-md hover:bg-black/75 sm:h-8 sm:w-8"
             >
               {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}

@@ -1,4 +1,4 @@
-const { Order, OrderItem, Payment, Delivery } = require('../models');
+const { Order, OrderItem, Payment, Delivery, Notification } = require('../models');
 const { ORDER_STATUSES } = require('../models/Order');
 const { calculateOrderQuote } = require('../services/pricingService');
 const { calculateDrivingRoute } = require('../services/mapsService');
@@ -771,6 +771,7 @@ const deleteOrder = asyncHandler(async (req, res) => {
     await Promise.all([
       OrderItem.deleteMany({ order: order._id }),
       Delivery.deleteMany({ order: order._id }),
+      Notification.deleteMany({ relatedOrder: order._id }),
       Order.deleteOne({ _id: order._id }),
     ]);
     emitRealtimeEvent(
@@ -828,6 +829,7 @@ const clearAllOrders = asyncHandler(async (req, res) => {
       Order.deleteMany({}),
       OrderItem.deleteMany({}),
       Delivery.deleteMany({}),
+      Notification.deleteMany({ relatedOrder: { $ne: null } }),
     ]);
 
     const io = getSocketServer();

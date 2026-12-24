@@ -11,7 +11,8 @@ export function OrderBuilderProvider({ children }) {
   const [deliveryLocation, setDeliveryLocation] = useState({
     latitude: Number(import.meta.env.VITE_MILL_LATITUDE) || 9.0054,
     longitude: Number(import.meta.env.VITE_MILL_LONGITUDE) || 38.7636,
-    addressText: 'Bole, Addis Ababa',
+    addressText:
+      localStorage.getItem('mill_lang') === 'am' ? 'ቦሌ፣ አዲስ አበባ' : 'Bole, Addis Ababa',
     additionalDetails: '',
     contactPhone: '',
   });

@@ -1,4 +1,5 @@
 const { Notification, User } = require('../models');
+const { sendPushToUser } = require('./pushService');
 
 let socketServer = null;
 
@@ -65,6 +66,9 @@ const createNotification = async ({
   if (socketServer) {
     socketServer.to(`user:${recipient.toString()}`).emit('notification:new', doc);
   }
+
+  // Send background OS/browser Web Push popup (works even over YouTube/Facebook or closed tabs)
+  sendPushToUser(recipient, doc).catch(() => {});
 
   return doc;
 };

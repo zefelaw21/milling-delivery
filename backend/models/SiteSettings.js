@@ -114,6 +114,8 @@ const siteSettingsSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    vapidPublicKey: { type: String, default: '', select: false },
+    vapidPrivateKey: { type: String, default: '', select: false },
   },
   {
     timestamps: true,
