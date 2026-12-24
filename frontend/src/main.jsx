@@ -7,7 +7,7 @@ import './index.css';
 document.documentElement.classList.remove('dark');
 localStorage.removeItem('mill_theme');
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   });

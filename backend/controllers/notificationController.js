@@ -3,7 +3,7 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { parsePagination } = require('../utils/pagination');
 const { getSocketServer, emitRealtimeEvent } = require('../services/notificationService');
-const { getVapidPublicKey } = require('../services/pushService');
+const { getVapidPublicKey, sendPushToUser } = require('../services/pushService');
 
 /**
  * GET /api/v1/notifications
@@ -136,6 +136,12 @@ const subscribePush = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).select('+pushSubscriptions');
   if (!user) throw new ApiError(404, 'User not found.');
 
+  // Ensure this browser endpoint belongs only to the currently signed-in account
+  await User.updateMany(
+    { _id: { $ne: req.user._id } },
+    { $pull: { pushSubscriptions: { endpoint } } }
+  );
+
   const existing = (user.pushSubscriptions || []).filter((s) => s.endpoint !== endpoint);
   existing.unshift({
     endpoint,
@@ -150,6 +156,40 @@ const subscribePush = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     message: 'Background popup notifications enabled.',
+    data: { deviceCount: user.pushSubscriptions.length },
+  });
+});
+
+/**
+ * POST /api/v1/notifications/push/test
+ * Sends a real Web Push popup to the authenticated user (with optional delay so they can switch apps).
+ */
+const sendTestPush = asyncHandler(async (req, res) => {
+  const delayMs = Math.min(5000, Math.max(0, Number(req.body?.delayMs) || 0));
+  if (delayMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+
+  const result = await sendPushToUser(req.user._id, {
+    _id: `test-${Date.now()}`,
+    type: 'order_confirmed',
+    title: 'Alem Smart Mill Alert Active',
+    titleAm: 'የዓለም ወፍጮ ማሳወቂያ ነቅቷል',
+    message: 'Popups work even while you are on Telegram, YouTube, or other apps!',
+    messageAm: 'ቴሌግራም፣ ዩቲዩብ ወይም ሌሎች መተግበሪያዎች ላይ ሲሆኑም ማሳወቂያ ይደርስዎታል!',
+  });
+
+  if (result.sent === 0) {
+    throw new ApiError(
+      400,
+      result.lastError || 'No active push subscription found on this device. Please tap Enable Popups again.'
+    );
+  }
+
+  res.json({
+    success: true,
+    message: 'Test popup sent to your device!',
+    data: result,
   });
 });
 
@@ -181,4 +221,5 @@ module.exports = {
   getPushPublicKey,
   subscribePush,
   unsubscribePush,
+  sendTestPush,
 };

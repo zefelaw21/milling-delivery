@@ -16,12 +16,26 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(Boolean(localStorage.getItem('mill_token')));
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
+  const [pendingRedirect, setPendingRedirect] = useState('');
+  const [loginNoticeRole, setLoginNoticeRole] = useState('');
 
-  const openLoginModal = useCallback(() => {
+  const openLoginModal = useCallback((opts = {}) => {
     setRegisterModalOpen(false);
+    if (opts && typeof opts === 'object' && !opts.nativeEvent && !opts.target) {
+      setPendingRedirect(opts.redirectTo || '');
+      setLoginNoticeRole(opts.noticeRole || '');
+    } else {
+      setPendingRedirect('');
+      setLoginNoticeRole('');
+    }
     setLoginModalOpen(true);
   }, []);
-  const closeLoginModal = useCallback(() => setLoginModalOpen(false), []);
+
+  const closeLoginModal = useCallback(() => {
+    setLoginModalOpen(false);
+    setPendingRedirect('');
+    setLoginNoticeRole('');
+  }, []);
 
   const openRegisterModal = useCallback(() => {
     setLoginModalOpen(false);
@@ -37,6 +51,27 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    const activeToken = localStorage.getItem('mill_token');
+    if (
+      activeToken &&
+      typeof navigator !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      'PushManager' in window
+    ) {
+      navigator.serviceWorker.ready
+        .then((reg) => reg.pushManager.getSubscription())
+        .then((sub) => {
+          if (sub?.endpoint) {
+            return api.post(
+              '/notifications/push/unsubscribe',
+              { endpoint: sub.endpoint },
+              { headers: { Authorization: `Bearer ${activeToken}` } }
+            );
+          }
+          return null;
+        })
+        .catch(() => {});
+    }
     localStorage.removeItem('mill_token');
     localStorage.removeItem('mill_user');
     setToken(null);
@@ -96,6 +131,8 @@ export function AuthProvider({ children }) {
         loginModalOpen,
         openLoginModal,
         closeLoginModal,
+        pendingRedirect,
+        loginNoticeRole,
         registerModalOpen,
         openRegisterModal,
         closeRegisterModal,

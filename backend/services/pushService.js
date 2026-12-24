@@ -2,48 +2,59 @@ const webpush = require('web-push');
 const { SiteSettings, User } = require('../models');
 
 let cachedKeys = null;
+let vapidInitPromise = null;
 
-const isRealKey = (val) => Boolean(val && !String(val).startsWith('your_') && String(val).trim().length > 20);
+const isRealKey = (val) =>
+  Boolean(val && !String(val).startsWith('your_') && String(val).trim().length > 20);
 
 /**
  * Resolves VAPID keys from environment variables or generates and persists
- * a reusable keypair in MongoDB SiteSettings so Web Push works out of the box.
+ * a reusable keypair in MongoDB SiteSettings (locked via singleton promise).
  */
 const ensureVapidConfigured = async () => {
   if (cachedKeys) return cachedKeys;
+  if (vapidInitPromise) return vapidInitPromise;
 
-  const subject =
-    process.env.VAPID_SUBJECT ||
-    `mailto:${process.env.MILL_CONTACT_EMAIL || 'admin@alemmill.et'}`;
+  vapidInitPromise = (async () => {
+    const subject =
+      process.env.VAPID_SUBJECT ||
+      `mailto:${process.env.MILL_CONTACT_EMAIL || 'admin@alemmill.et'}`;
 
-  let publicKey = process.env.VAPID_PUBLIC_KEY;
-  let privateKey = process.env.VAPID_PRIVATE_KEY;
+    let publicKey = String(process.env.VAPID_PUBLIC_KEY || '').trim();
+    let privateKey = String(process.env.VAPID_PRIVATE_KEY || '').trim();
 
-  if (!isRealKey(publicKey) || !isRealKey(privateKey)) {
-    let settings = await SiteSettings.findOne({ key: 'DEFAULT_SITE_SETTINGS' }).select(
-      '+vapidPublicKey +vapidPrivateKey'
-    );
-    if (!settings) {
-      settings = await SiteSettings.create({ key: 'DEFAULT_SITE_SETTINGS' });
-      settings = await SiteSettings.findById(settings._id).select(
+    if (!isRealKey(publicKey) || !isRealKey(privateKey)) {
+      let settings = await SiteSettings.findOne({ key: 'DEFAULT_SITE_SETTINGS' }).select(
         '+vapidPublicKey +vapidPrivateKey'
       );
+      if (!settings) {
+        settings = await SiteSettings.create({ key: 'DEFAULT_SITE_SETTINGS' });
+        settings = await SiteSettings.findById(settings._id).select(
+          '+vapidPublicKey +vapidPrivateKey'
+        );
+      }
+
+      if (!isRealKey(settings.vapidPublicKey) || !isRealKey(settings.vapidPrivateKey)) {
+        const generated = webpush.generateVAPIDKeys();
+        settings.vapidPublicKey = generated.publicKey;
+        settings.vapidPrivateKey = generated.privateKey;
+        await settings.save();
+      }
+
+      publicKey = String(settings.vapidPublicKey).trim();
+      privateKey = String(settings.vapidPrivateKey).trim();
     }
 
-    if (!isRealKey(settings.vapidPublicKey) || !isRealKey(settings.vapidPrivateKey)) {
-      const generated = webpush.generateVAPIDKeys();
-      settings.vapidPublicKey = generated.publicKey;
-      settings.vapidPrivateKey = generated.privateKey;
-      await settings.save();
-    }
+    webpush.setVapidDetails(subject, publicKey, privateKey);
+    cachedKeys = { publicKey, privateKey, subject };
+    return cachedKeys;
+  })();
 
-    publicKey = settings.vapidPublicKey;
-    privateKey = settings.vapidPrivateKey;
+  try {
+    return await vapidInitPromise;
+  } finally {
+    vapidInitPromise = null;
   }
-
-  webpush.setVapidDetails(subject, publicKey, privateKey);
-  cachedKeys = { publicKey, privateKey, subject };
-  return cachedKeys;
 };
 
 const getVapidPublicKey = async () => {
@@ -52,30 +63,32 @@ const getVapidPublicKey = async () => {
 };
 
 const resolveNotificationTargetUrl = (userRole, notifDoc) => {
+  const roleTag = userRole ? `forRole=${encodeURIComponent(userRole)}` : '';
   if (userRole === 'admin') {
-    if (notifDoc.type === 'low_stock_alert') return '/admin/ingredients';
-    return '/admin/orders';
+    const base = notifDoc.type === 'low_stock_alert' ? '/admin/ingredients' : '/admin/orders';
+    return `${base}?${roleTag}`;
   }
   if (userRole === 'delivery') {
-    return '/delivery';
+    return `/delivery?${roleTag}`;
   }
   if (notifDoc.relatedOrder) {
-    return `/orders/${notifDoc.relatedOrder.toString()}`;
+    return `/orders/${notifDoc.relatedOrder.toString()}?${roleTag}`;
   }
-  return '/orders';
+  return `/orders?${roleTag}`;
 };
 
 /**
- * Sends a W3C Web Push notification to all registered browser/PWA subscriptions
- * for a user (visible as a system popup even over YouTube, Facebook, or closed tabs).
+ * Sends a W3C Web Push payload to every registered subscription for a user
+ * and automatically prunes invalid/expired/mismatched push endpoints.
  */
 const sendPushToUser = async (userId, notifDoc) => {
-  if (!userId || !notifDoc) return;
+  if (!userId || !notifDoc) return { sent: 0, failed: 0 };
+
   const user = await User.findById(userId).select(
     'preferredLanguage role pushSubscriptions'
   );
   if (!user || !Array.isArray(user.pushSubscriptions) || user.pushSubscriptions.length === 0) {
-    return;
+    return { sent: 0, failed: 0, reason: 'no_subscriptions' };
   }
 
   await ensureVapidConfigured();
@@ -89,12 +102,15 @@ const sendPushToUser = async (userId, notifDoc) => {
     title: title || 'Alem Smart Mill',
     body: body || '',
     url,
-    tag: String(notifDoc._id),
+    tag: String(notifDoc._id || `alem-${Date.now()}`),
     icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.png',
+    badge: '/icons/badge-96.png',
   });
 
-  const expiredEndpoints = [];
+  const staleEndpoints = [];
+  let sent = 0;
+  let failed = 0;
+  let lastError = '';
 
   await Promise.all(
     user.pushSubscriptions.map(async (sub) => {
@@ -106,22 +122,28 @@ const sendPushToUser = async (userId, notifDoc) => {
             keys: sub.keys,
           },
           payload,
-          { TTL: 86400 }
+          { TTL: 86400, urgency: 'high' }
         );
+        sent += 1;
       } catch (err) {
-        if (err?.statusCode === 404 || err?.statusCode === 410) {
-          expiredEndpoints.push(sub.endpoint);
+        failed += 1;
+        lastError = err?.body || err?.message || `HTTP ${err?.statusCode || 'error'}`;
+        console.error(`Web Push failed for user ${user._id}:`, err?.statusCode, lastError);
+        if ([400, 401, 403, 404, 410].includes(err?.statusCode)) {
+          staleEndpoints.push(sub.endpoint);
         }
       }
     })
   );
 
-  if (expiredEndpoints.length > 0) {
+  if (staleEndpoints.length > 0) {
     await User.updateOne(
       { _id: user._id },
-      { $pull: { pushSubscriptions: { endpoint: { $in: expiredEndpoints } } } }
+      { $pull: { pushSubscriptions: { endpoint: { $in: staleEndpoints } } } }
     ).catch(() => {});
   }
+
+  return { sent, failed, lastError };
 };
 
 module.exports = {

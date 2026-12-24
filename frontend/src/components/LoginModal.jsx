@@ -5,8 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 
 export function LoginFormContent({ onSuccess, onRegisterClick }) {
-  const { login, openRegisterModal } = useAuth();
-  const { t } = useLanguage();
+  const { login, openRegisterModal, loginNoticeRole } = useAuth();
+  const { t, tGroup } = useLanguage();
   const navigate = useNavigate();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -46,6 +46,14 @@ export function LoginFormContent({ onSuccess, onRegisterClick }) {
           <p className="text-xs text-stone-500">{t('signInSubtitle')}</p>
         </div>
       </div>
+
+      {loginNoticeRole && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900">
+          {t('signInForRoleNotice', {
+            role: tGroup('roleLabels', loginNoticeRole) || loginNoticeRole,
+          })}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
@@ -102,7 +110,13 @@ export function LoginFormContent({ onSuccess, onRegisterClick }) {
 }
 
 export default function LoginModal() {
-  const { loginModalOpen, closeLoginModal, openRegisterModal } = useAuth();
+  const {
+    loginModalOpen,
+    closeLoginModal,
+    openRegisterModal,
+    pendingRedirect,
+    loginNoticeRole,
+  } = useAuth();
   const navigate = useNavigate();
 
   if (!loginModalOpen) return null;
@@ -131,7 +145,14 @@ export default function LoginModal() {
             openRegisterModal();
           }}
           onSuccess={(user) => {
+            const redirectTarget = pendingRedirect;
+            const expectedRole = loginNoticeRole;
             closeLoginModal();
+            if (redirectTarget && (!expectedRole || user.role === expectedRole)) {
+              const cleaned = redirectTarget.replace(/([?&])forRole=[^&]+&?/, '$1').replace(/[?&]$/, '');
+              navigate(cleaned || '/');
+              return;
+            }
             if (user.role === 'admin') navigate('/admin');
             else if (user.role === 'delivery') navigate('/delivery');
           }}

@@ -10,6 +10,7 @@ const {
   getPushPublicKey,
   subscribePush,
   unsubscribePush,
+  sendTestPush,
 } = require('../controllers/notificationController');
 const { protect, authorize } = require('../middleware/auth');
 const validateRequest = require('../middleware/validate');
@@ -22,6 +23,7 @@ router.get('/', listMyNotifications);
 router.get('/push/vapid-public-key', getPushPublicKey);
 router.post('/push/subscribe', subscribePush);
 router.post('/push/unsubscribe', unsubscribePush);
+router.post('/push/test', sendTestPush);
 router.patch('/read-all', markAllAsRead);
 router.delete('/clear-all', clearMyNotifications);
 router.delete('/admin/purge', authorize('admin'), purgeAllNotifications);

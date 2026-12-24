@@ -1,8 +1,27 @@
-import { Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { LogIn, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function ProtectedRoute({ children, roles = [] }) {
-  const { isAuthenticated, user, loading } = useAuth();
+  const { isAuthenticated, user, loading, openLoginModal } = useAuth();
+  const { t, tGroup } = useLanguage();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const forRole = searchParams.get('forRole') || '';
+  const targetRole = forRole || (roles.length === 1 ? roles[0] : '');
+
+  useEffect(() => {
+    if (!loading && !isAuthenticated) {
+      openLoginModal({
+        redirectTo: `${location.pathname}${location.search}`,
+        noticeRole: targetRole,
+      });
+    }
+  }, [loading, isAuthenticated, location.pathname, location.search, targetRole, openLoginModal]);
 
   if (loading) {
     return (
@@ -16,10 +35,58 @@ export default function ProtectedRoute({ children, roles = [] }) {
     return <Navigate to="/" replace />;
   }
 
-  if (roles.length > 0 && !roles.includes(user?.role)) {
-    if (user?.role === 'admin') return <Navigate to="/admin" replace />;
-    if (user?.role === 'delivery') return <Navigate to="/delivery" replace />;
-    return <Navigate to="/" replace />;
+  const wrongRoleForRoute = roles.length > 0 && !roles.includes(user?.role);
+  const wrongRoleForNotification = Boolean(forRole && forRole !== user?.role);
+
+  if (wrongRoleForRoute || wrongRoleForNotification) {
+    const requiredRoleKey = forRole || roles[0] || 'customer';
+    const requiredRoleLabel = tGroup('roleLabels', requiredRoleKey) || requiredRoleKey;
+    const currentRoleLabel = tGroup('roleLabels', user?.role) || user?.role;
+    const homeForCurrentRole =
+      user?.role === 'admin' ? '/admin' : user?.role === 'delivery' ? '/delivery' : '/';
+
+    return (
+      <div className="flex min-h-[65vh] items-center justify-center p-4">
+        <div className="w-full max-w-md space-y-4 rounded-3xl border border-stone-200 bg-white p-6 text-center shadow-elevated">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+            <ShieldAlert className="h-6 w-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-base font-extrabold text-espresso sm:text-lg">
+              {t('wrongAccountRoleTitle', { role: requiredRoleLabel })}
+            </h2>
+            <p className="text-xs leading-relaxed text-stone-600">
+              {t('wrongAccountRoleDesc', {
+                requiredRole: requiredRoleLabel,
+                currentRole: currentRoleLabel,
+              })}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => navigate(homeForCurrentRole, { replace: true })}
+              className="btn-secondary flex-1 justify-center py-2 text-xs"
+            >
+              {t('returnToMyAccountBtn')}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                openLoginModal({
+                  redirectTo: `${location.pathname}${location.search}`,
+                  noticeRole: requiredRoleKey,
+                })
+              }
+              className="btn-primary flex-1 justify-center py-2 text-xs"
+            >
+              <LogIn className="h-3.5 w-3.5" />{' '}
+              {t('signInAsRoleBtn', { role: requiredRoleLabel })}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return children;

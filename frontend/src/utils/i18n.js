@@ -211,6 +211,14 @@ export const translations = {
     bgAlertsPromptTitle: 'Get live popups even on other sites',
     allowBtn: 'Allow',
     turnOffBtn: 'Off',
+    testPopupBtn: 'Test (3s)',
+    testPopupSent: 'Switch to Telegram/another app — popup arriving in 3s...',
+    signInForRoleNotice: 'Please sign in with your {role} account to view this page.',
+    wrongAccountRoleTitle: 'Sign In as {role}',
+    wrongAccountRoleDesc:
+      'This notification belongs to a {requiredRole} account, while you are currently signed in as {currentRole}.',
+    signInAsRoleBtn: 'Sign In as {role}',
+    returnToMyAccountBtn: 'Back to My Console',
     noNotificationsYet: 'No notifications yet.',
 
     // Receipt Modal
@@ -813,6 +821,14 @@ export const translations = {
     bgAlertsPromptTitle: 'ሌላ ገጽ ላይ ሲሆኑም ብቅ-ባይ ማሳወቂያ ያግኙ',
     allowBtn: 'ፍቀድ',
     turnOffBtn: 'አጥፋ',
+    testPopupBtn: 'ሞክር (3ሴ)',
+    testPopupSent: 'ወደ ቴሌግራም/ሌላ መተግበሪያ ይሂዱ — ማሳወቂያው በ3 ሰከንድ ውስጥ ይመጣል...',
+    signInForRoleNotice: 'ይህን ገጽ ለማየት እባክዎ በ{role} መለያዎ ይግቡ።',
+    wrongAccountRoleTitle: 'በ{role} መለያ ይግቡ',
+    wrongAccountRoleDesc:
+      'ይህ ማሳወቂያ ለ{requiredRole} መለያ የተላከ ነው፤ አሁን የገቡት ግን በ{currentRole} መለያ ነው።',
+    signInAsRoleBtn: 'በ{role} ይግቡ',
+    returnToMyAccountBtn: 'ወደ የእኔ ገጽ ተመለስ',
     noNotificationsYet: 'እስካሁን ምንም ማሳወቂያ የለም።',
 
     // Receipt Modal

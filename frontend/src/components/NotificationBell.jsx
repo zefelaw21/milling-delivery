@@ -17,8 +17,10 @@ export default function NotificationBell() {
     purgeAllNotificationsDatabase,
     pushPermission,
     pushSubscribed,
+    pushError,
     enablePushNotifications,
     disablePushNotifications,
+    sendTestPush,
   } = useSocket();
   const { t, localizedText } = useLanguage();
   const [open, setOpen] = useState(false);
@@ -198,30 +200,55 @@ export default function NotificationBell() {
 
       {/* Background OS Popup Status Bar */}
       {pushPermission !== 'unsupported' && (
-        <div className="flex items-center justify-between gap-2 border-b border-stone-100 bg-stone-50/70 px-3.5 py-2 text-[11px]">
-          {pushPermission === 'granted' && pushSubscribed ? (
-            <>
-              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
-                <BellRing className="h-3.5 w-3.5" /> {t('bgAlertsActive')}
-              </span>
+        <div className="space-y-1.5 border-b border-stone-100 bg-stone-50/70 px-3.5 py-2 text-[11px]">
+          <div className="flex items-center justify-between gap-2">
+            {pushPermission === 'granted' && pushSubscribed ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                  <BellRing className="h-3.5 w-3.5" /> {t('bgAlertsActive')}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      setStatusNotice(t('testPopupSent'));
+                      try {
+                        await sendTestPush(3000);
+                      } catch (err) {
+                        setStatusNotice(err.message);
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="rounded-full border border-emerald-200 bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-700 hover:bg-emerald-50"
+                  >
+                    {t('testPopupBtn')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={disablePushNotifications}
+                    className="font-semibold text-stone-400 hover:text-red-600"
+                  >
+                    {t('turnOffBtn')}
+                  </button>
+                </div>
+              </>
+            ) : pushPermission === 'denied' ? (
+              <span className="text-[10px] font-medium text-amber-800">{t('bgAlertsDenied')}</span>
+            ) : (
               <button
                 type="button"
-                onClick={disablePushNotifications}
-                className="font-semibold text-stone-400 hover:text-red-600"
+                onClick={enablePushNotifications}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-wheat-300 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-espresso transition hover:bg-amber-100"
               >
-                {t('turnOffBtn')}
+                <BellRing className="h-3.5 w-3.5 text-wheat-700" /> {t('enableBgAlerts')}
               </button>
-            </>
-          ) : pushPermission === 'denied' ? (
-            <span className="text-[10px] font-medium text-amber-800">{t('bgAlertsDenied')}</span>
-          ) : (
-            <button
-              type="button"
-              onClick={enablePushNotifications}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-wheat-300 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-espresso transition hover:bg-amber-100"
-            >
-              <BellRing className="h-3.5 w-3.5 text-wheat-700" /> {t('enableBgAlerts')}
-            </button>
+            )}
+          </div>
+          {pushError && (
+            <p className="text-[10px] font-semibold text-red-600">{pushError}</p>
           )}
         </div>
       )}
@@ -298,7 +325,7 @@ export default function NotificationBell() {
       {dropdownNode && createPortal(dropdownNode, document.body)}
 
       {isAuthenticated &&
-        pushPermission === 'default' &&
+        (pushPermission === 'default' || (pushPermission === 'granted' && !pushSubscribed)) &&
         !promptDismissed &&
         createPortal(
           <div className="fixed bottom-3 left-3 right-3 z-[80] flex items-center justify-between gap-2 rounded-2xl border border-wheat-300 bg-white/95 px-3 py-2.5 shadow-elevated backdrop-blur-md sm:bottom-4 sm:left-auto sm:right-4 sm:max-w-xs">

@@ -21,6 +21,14 @@ const getInitialPermission = () => {
   return Notification.permission;
 };
 
+function uint8ArraysEqual(a, b) {
+  if (!a || !b || a.byteLength !== b.byteLength) return false;
+  for (let i = 0; i < a.byteLength; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 export function SocketProvider({ children }) {
   const { user, token, isAuthenticated } = useAuth();
   const [socket, setSocket] = useState(null);
@@ -28,6 +36,7 @@ export function SocketProvider({ children }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [pushPermission, setPushPermission] = useState(getInitialPermission);
   const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushError, setPushError] = useState('');
 
   const registerWebPush = useCallback(async () => {
     if (
@@ -42,28 +51,61 @@ export function SocketProvider({ children }) {
 
     if (Notification.permission !== 'granted') return false;
 
+    setPushError('');
     try {
-      const reg = await navigator.serviceWorker.ready;
+      let reg = await navigator.serviceWorker.getRegistration('/');
+      if (!reg) {
+        reg = await navigator.serviceWorker.register('/sw.js');
+      }
+      reg.update().catch(() => {});
+      reg = await navigator.serviceWorker.ready;
+
       const keyRes = await api.get('/notifications/push/vapid-public-key');
       const publicKey = keyRes.data?.data?.publicKey;
       if (!publicKey) return false;
 
+      const expectedAppKey = urlBase64ToUint8Array(publicKey);
       let subscription = await reg.pushManager.getSubscription();
+
+      if (subscription?.options?.applicationServerKey) {
+        const existingKey = new Uint8Array(subscription.options.applicationServerKey);
+        if (!uint8ArraysEqual(existingKey, expectedAppKey)) {
+          await subscription.unsubscribe().catch(() => {});
+          subscription = null;
+        }
+      }
+
       if (!subscription) {
-        subscription = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey),
-        });
+        try {
+          subscription = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: expectedAppKey,
+          });
+        } catch {
+          const old = await reg.pushManager.getSubscription();
+          if (old) await old.unsubscribe().catch(() => {});
+          subscription = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: expectedAppKey,
+          });
+        }
       }
 
       const subJson = subscription.toJSON();
       await api.post('/notifications/push/subscribe', subJson);
       setPushSubscribed(true);
       return true;
-    } catch {
+    } catch (err) {
+      setPushSubscribed(false);
+      setPushError(err?.message || 'Push setup failed');
       return false;
     }
   }, [isAuthenticated]);
+
+  const sendTestPush = useCallback(async (delayMs = 3000) => {
+    const res = await api.post('/notifications/push/test', { delayMs });
+    return res.data;
+  }, []);
 
   const enablePushNotifications = useCallback(async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -151,22 +193,25 @@ export function SocketProvider({ children }) {
           user?.preferredLanguage === 'am' || localStorage.getItem('mill_lang') === 'am';
         const title = (isAm && notif.titleAm) || notif.title || 'Alem Smart Mill';
         const body = (isAm && notif.messageAm) || notif.message || '';
+        const targetRole = user?.role || 'customer';
+        const roleTag = `forRole=${encodeURIComponent(targetRole)}`;
         const targetUrl =
           user?.role === 'admin'
-            ? '/admin/orders'
+            ? `/admin/orders?${roleTag}`
             : user?.role === 'delivery'
-            ? '/delivery'
+            ? `/delivery?${roleTag}`
             : notif.relatedOrder
-            ? `/orders/${notif.relatedOrder}`
-            : '/orders';
+            ? `/orders/${notif.relatedOrder}?${roleTag}`
+            : `/orders?${roleTag}`;
 
         if ('serviceWorker' in navigator) {
+          const isAndroid = /Android/i.test(navigator.userAgent || '');
           navigator.serviceWorker.ready
             .then((reg) =>
               reg.showNotification(title, {
                 body,
-                icon: '/icons/icon-192.png',
-                badge: '/icons/icon-192.png',
+                badge: '/icons/badge-96.png',
+                ...(isAndroid ? {} : { icon: '/icons/icon-192.png' }),
                 tag: String(notif._id),
                 data: { url: targetUrl },
               })
@@ -244,8 +289,10 @@ export function SocketProvider({ children }) {
         purgeAllNotificationsDatabase,
         pushPermission,
         pushSubscribed,
+        pushError,
         enablePushNotifications,
         disablePushNotifications,
+        sendTestPush,
       }}
     >
       {children}

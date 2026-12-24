@@ -1,10 +1,11 @@
-const CACHE_NAME = 'alem-mill-pwa-v3';
+const CACHE_NAME = 'alem-mill-pwa-v5';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/icons/badge-96.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -89,13 +90,16 @@ self.addEventListener('push', (event) => {
   }
 
   const title = payload.title || 'Alem Smart Mill';
+  const isAndroid = /Android/i.test(self.navigator?.userAgent || '');
   const options = {
     body: payload.body || '',
-    icon: payload.icon || '/icons/icon-192.png',
-    badge: payload.badge || '/icons/icon-192.png',
+    badge: '/icons/badge-96.png',
+    ...(isAndroid ? {} : { icon: payload.icon || '/icons/icon-192.png' }),
     tag: payload.tag || 'alem-mill-alert',
     renotify: true,
-    vibrate: [180, 90, 180],
+    silent: false,
+    requireInteraction: true,
+    vibrate: [200, 100, 200],
     data: {
       url: payload.url || '/',
     },
