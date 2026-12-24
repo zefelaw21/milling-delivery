@@ -7,6 +7,8 @@ const {
   getOrderById,
   updateOrderStatus,
   cancelOrder,
+  submitOrderAppeal,
+  reactivateOrder,
 } = require('../controllers/orderController');
 const { protect, authorize } = require('../middleware/auth');
 const validateRequest = require('../middleware/validate');
@@ -71,6 +73,27 @@ router.post(
   [param('id').isMongoId().withMessage('Invalid order ID.')],
   validateRequest,
   cancelOrder
+);
+
+router.post(
+  '/:id/appeal',
+  [
+    param('id').isMongoId().withMessage('Invalid order ID.'),
+    body('message')
+      .trim()
+      .isLength({ min: 2, max: 1000 })
+      .withMessage('Please enter a message (2-1000 characters).'),
+  ],
+  validateRequest,
+  submitOrderAppeal
+);
+
+router.post(
+  '/:id/reactivate',
+  authorize('admin'),
+  [param('id').isMongoId().withMessage('Invalid order ID.')],
+  validateRequest,
+  reactivateOrder
 );
 
 module.exports = router;

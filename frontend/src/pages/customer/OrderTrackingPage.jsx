@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, FileText, KeyRound, Phone, Truck, CreditCard } from 'lucide-react';
+import { ArrowLeft, FileText, KeyRound, MessageSquare, Phone, Send, Truck, CreditCard } from 'lucide-react';
 import api from '../../services/api';
 import { useSocket } from '../../context/SocketContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -17,6 +17,10 @@ export default function OrderTrackingPage() {
   const [loading, setLoading] = useState(true);
   const [receiptData, setReceiptData] = useState(null);
   const [paying, setPaying] = useState(false);
+  const [appealText, setAppealText] = useState('');
+  const [sendingAppeal, setSendingAppeal] = useState(false);
+  const [appealNotice, setAppealNotice] = useState('');
+  const [appealError, setAppealError] = useState('');
 
   const loadOrder = useCallback(async () => {
     try {
@@ -63,6 +67,24 @@ export default function OrderTrackingPage() {
   const handleOpenReceipt = async () => {
     const res = await api.get(`/payments/order/${id}/receipt`);
     setReceiptData(res.data.data);
+  };
+
+  const handleSubmitAppeal = async (e) => {
+    e.preventDefault();
+    if (!appealText.trim()) return;
+    setSendingAppeal(true);
+    setAppealNotice('');
+    setAppealError('');
+    try {
+      await api.post(`/orders/${id}/appeal`, { message: appealText.trim() });
+      setAppealNotice(t('replySentSuccessMsg'));
+      setAppealText('');
+      loadOrder();
+    } catch (err) {
+      setAppealError(err.message);
+    } finally {
+      setSendingAppeal(false);
+    }
   };
 
   if (loading) {
@@ -142,16 +164,76 @@ export default function OrderTrackingPage() {
       )}
 
       {/* Real-time 10-Stage Progress Tracker */}
-      <section className="surface-card p-6">
+      <section className="surface-card p-4 sm:p-6">
         <h2 className="mb-4 text-sm font-extrabold uppercase tracking-wider text-stone-500">
           {t('liveMillingDeliveryProgress')}
         </h2>
         <OrderProgressTracker status={order.status} />
       </section>
 
+      {/* Cancellation Reason & Customer Reply Box */}
+      {order.status === 'Cancelled' && (
+        <section className="surface-card space-y-4 border-red-200 p-4 sm:p-6">
+          {order.cancellationReason && (
+            <div className="rounded-2xl border border-red-200 bg-red-50/70 p-3.5 text-xs">
+              <p className="font-bold text-red-800">{t('cancellationReasonLabel')}:</p>
+              <p className="mt-1 text-espresso">{order.cancellationReason}</p>
+            </div>
+          )}
+
+          {order.customerAppealMessage && (
+            <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-3.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 font-bold text-sky-900">
+                  <MessageSquare className="h-3.5 w-3.5" /> {t('yourReplyLabel')}
+                </p>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                  {t('sentToAdminBadge')}
+                </span>
+              </div>
+              <p className="mt-1 text-espresso">{order.customerAppealMessage}</p>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmitAppeal} className="space-y-2.5">
+            <label className="block text-xs font-extrabold text-espresso">
+              {t('replyToAdminTitle')}
+            </label>
+            {appealNotice && (
+              <div className="rounded-xl bg-emerald-50 p-2.5 text-xs font-semibold text-emerald-700">
+                {appealNotice}
+              </div>
+            )}
+            {appealError && (
+              <div className="rounded-xl bg-red-50 p-2.5 text-xs font-semibold text-red-700">
+                {appealError}
+              </div>
+            )}
+            <textarea
+              rows={2}
+              required
+              minLength={2}
+              value={appealText}
+              onChange={(e) => setAppealText(e.target.value)}
+              placeholder={t('replyToAdminPlaceholder')}
+              className="input-field"
+            />
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={sendingAppeal || !appealText.trim()}
+                className="btn-primary text-xs"
+              >
+                <Send className="h-3.5 w-3.5" /> {t('sendReplyBtn')}
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Mix & Pricing Snapshot */}
-        <section className="surface-card space-y-4 p-6 lg:col-span-6">
+        <section className="surface-card space-y-4 p-4 sm:p-6 lg:col-span-6">
           <h2 className="text-base font-extrabold text-espresso">{t('customGrainMixReceipt')}</h2>
           <div className="divide-y divide-stone-100 rounded-2xl border border-stone-100">
             {(order.items || []).map((item) => (
@@ -214,7 +296,7 @@ export default function OrderTrackingPage() {
         </section>
 
         {/* Delivery Details / Map Route */}
-        <section className="surface-card space-y-3 p-6 lg:col-span-6">
+        <section className="surface-card space-y-3 p-4 sm:p-6 lg:col-span-6">
           <h2 className="text-base font-extrabold text-espresso">
             {['Delivered', 'Cancelled'].includes(order.status)
               ? t('deliveryHistorySummary')

@@ -174,6 +174,9 @@ const orderSchema = new mongoose.Schema(
     deliveredAt: { type: Date, default: null },
     cancelledAt: { type: Date, default: null },
     cancellationReason: { type: String, trim: true, default: '' },
+    previousStatus: { type: String, trim: true, default: '' },
+    customerAppealMessage: { type: String, trim: true, maxlength: 1000, default: '' },
+    customerAppealAt: { type: Date, default: null },
   },
   {
     timestamps: true,

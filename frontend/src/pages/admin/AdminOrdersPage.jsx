@@ -1,8 +1,9 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Eye, Search, Truck, X } from 'lucide-react';
+import { Eye, MessageSquare, RotateCcw, Search, Truck, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { useSocket } from '../../context/SocketContext';
 import StatusBadge from '../../components/StatusBadge';
 import GoogleMapPicker from '../../components/GoogleMapPicker';
 
@@ -28,6 +29,7 @@ const FILTER_STATUSES = [
 
 export default function AdminOrdersPage() {
   const { t, tStatus, tGroup, localizedText, formatMoney } = useLanguage();
+  const { socket } = useSocket();
   const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [drivers, setDrivers] = useState([]);
@@ -37,9 +39,13 @@ export default function AdminOrdersPage() {
     const paramStatus = searchParams.get('status');
     if (paramStatus) setStatusFilter(paramStatus);
   }, [searchParams]);
+
   const [search, setSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [assignDriverId, setAssignDriverId] = useState('');
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [submittingAction, setSubmittingAction] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
 
@@ -48,7 +54,9 @@ export default function AdminOrdersPage() {
     if (statusFilter !== 'all') params.set('status', statusFilter);
     if (search.trim()) params.set('search', search.trim());
     const res = await api.get(`/orders?${params.toString()}`);
-    setOrders(res.data.data || []);
+    const list = res.data.data || [];
+    setOrders(list);
+    return list;
   }, [statusFilter, search]);
 
   useEffect(() => {
@@ -59,16 +67,66 @@ export default function AdminOrdersPage() {
       .catch(() => {});
   }, [loadOrders]);
 
-  const handleStatusChange = async (orderId, nextStatus) => {
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onNotif = () => {
+      loadOrders().then((list) => {
+        if (selectedOrder) {
+          const fresh = list.find((o) => o._id === selectedOrder._id);
+          if (fresh) setSelectedOrder(fresh);
+        }
+      });
+    };
+    socket.on('notification:new', onNotif);
+    return () => socket.off('notification:new', onNotif);
+  }, [socket, loadOrders, selectedOrder]);
+
+  const openOrderModal = (o) => {
+    setSelectedOrder(o);
+    setAssignDriverId(o.assignedDeliveryPerson?._id || '');
+    setShowCancelForm(false);
+    setCancelReason('');
     setError('');
     setFeedback('');
+  };
+
+  const handleStatusChange = async (orderId, nextStatus, note = '') => {
+    if (nextStatus === 'Cancelled' && !note.trim()) {
+      setShowCancelForm(true);
+      setCancelReason('');
+      setError('');
+      return;
+    }
+    setError('');
+    setFeedback('');
+    setSubmittingAction(true);
     try {
-      const res = await api.patch(`/orders/${orderId}/status`, { status: nextStatus });
+      const res = await api.patch(`/orders/${orderId}/status`, { status: nextStatus, note });
       setFeedback(t('orderStatusUpdatedMsg', { status: tStatus(nextStatus) }));
       setSelectedOrder(res.data.data);
+      setShowCancelForm(false);
+      setCancelReason('');
       loadOrders();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+
+  const handleReactivateOrder = async (orderId) => {
+    setError('');
+    setFeedback('');
+    setSubmittingAction(true);
+    try {
+      const res = await api.post(`/orders/${orderId}/reactivate`);
+      setSelectedOrder(res.data.data);
+      setFeedback(t('orderReactivatedMsg'));
+      loadOrders();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmittingAction(false);
     }
   };
 
@@ -110,7 +168,7 @@ export default function AdminOrdersPage() {
       {/* Filters */}
       <div className="surface-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-stone-400" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-stone-400 sm:top-3" />
           <input
             type="text"
             value={search}
@@ -146,6 +204,12 @@ export default function AdminOrdersPage() {
               </div>
               <StatusBadge status={o.status} />
             </div>
+            {o.status === 'Cancelled' && o.customerAppealMessage && (
+              <div className="flex items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1.5 text-[11px] font-semibold text-sky-800">
+                <MessageSquare className="h-3 w-3 shrink-0" />
+                <span className="truncate">{o.customerAppealMessage}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between border-t border-stone-100 pt-2">
               <div>
                 <p className="font-semibold">
@@ -163,10 +227,7 @@ export default function AdminOrdersPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedOrder(o);
-                    setAssignDriverId(o.assignedDeliveryPerson?._id || '');
-                  }}
+                  onClick={() => openOrderModal(o)}
                   className="btn-secondary mt-1.5 px-3 py-1 text-xs"
                 >
                   <Eye className="h-3.5 w-3.5" />{' '}
@@ -196,7 +257,14 @@ export default function AdminOrdersPage() {
           <tbody className="divide-y divide-stone-100">
             {orders.map((o) => (
               <tr key={o._id} className="hover:bg-stone-50/70">
-                <td className="px-4 py-3 font-bold tabular-nums">{o.orderNumber}</td>
+                <td className="px-4 py-3 font-bold tabular-nums">
+                  {o.orderNumber}
+                  {o.status === 'Cancelled' && o.customerAppealMessage && (
+                    <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-sky-50 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">
+                      <MessageSquare className="h-2.5 w-2.5" />
+                    </span>
+                  )}
+                </td>
                 <td className="px-4 py-3">
                   <p className="font-semibold text-espresso">{o.customer?.fullName}</p>
                   <p className="text-[11px] text-stone-400">{o.deliveryAddress?.contactPhone}</p>
@@ -232,10 +300,7 @@ export default function AdminOrdersPage() {
                 <td className="px-4 py-3 text-right">
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedOrder(o);
-                      setAssignDriverId(o.assignedDeliveryPerson?._id || '');
-                    }}
+                    onClick={() => openOrderModal(o)}
                     className="btn-secondary px-3 py-1.5 text-xs"
                   >
                     <Eye className="h-3.5 w-3.5" />{' '}
@@ -250,11 +315,17 @@ export default function AdminOrdersPage() {
 
       {/* Order Detail & Control Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-espresso/50 p-4 backdrop-blur-sm">
-          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-elevated space-y-5">
-            <div className="flex items-start justify-between border-b border-stone-100 pb-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-espresso/50 p-3 backdrop-blur-sm sm:p-4"
+          onClick={() => setSelectedOrder(null)}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-2xl bg-white p-4 shadow-elevated sm:space-y-5 sm:rounded-3xl sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between border-b border-stone-100 pb-3 sm:pb-4">
               <div>
-                <h2 className="text-lg font-extrabold text-espresso tabular-nums">
+                <h2 className="text-base font-extrabold text-espresso tabular-nums sm:text-lg">
                   {selectedOrder.orderNumber}
                 </h2>
                 <p className="text-xs text-stone-500">
@@ -269,6 +340,17 @@ export default function AdminOrdersPage() {
                 <X className="h-5 w-5" />
               </button>
             </div>
+
+            {feedback && (
+              <div className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+                {feedback}
+              </div>
+            )}
+            {error && (
+              <div className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
+                {error}
+              </div>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2 rounded-2xl bg-stone-50 p-4 text-xs">
@@ -298,7 +380,7 @@ export default function AdminOrdersPage() {
                 </div>
               </div>
 
-              {['Delivered', 'Cancelled'].includes(selectedOrder.status) ? (
+              {selectedOrder.status === 'Delivered' ? (
                 <div className="space-y-2 rounded-2xl border border-stone-200 p-4 text-xs">
                   <div className="flex items-center justify-between">
                     <p className="font-bold text-espresso">{t('orderRecordViewOnly')}</p>
@@ -327,29 +409,124 @@ export default function AdminOrdersPage() {
                   )}
                   <p className="pt-1 text-[11px] text-stone-400">{t('lockedOrderNote')}</p>
                 </div>
+              ) : selectedOrder.status === 'Cancelled' ? (
+                <div className="space-y-3 rounded-2xl border border-red-200 bg-red-50/40 p-4 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-bold text-espresso">{t('orderRecordViewOnly')}</p>
+                    <StatusBadge status={selectedOrder.status} />
+                  </div>
+
+                  <div className="rounded-xl border border-red-200 bg-white p-3">
+                    <p className="text-[11px] font-bold text-red-700">
+                      {t('cancellationReasonLabel')}:
+                    </p>
+                    <p className="mt-0.5 text-espresso">
+                      {selectedOrder.cancellationReason || '-'}
+                    </p>
+                  </div>
+
+                  {selectedOrder.customerAppealMessage ? (
+                    <div className="rounded-xl border border-sky-200 bg-sky-50 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="flex items-center gap-1 text-[11px] font-bold text-sky-800">
+                          <MessageSquare className="h-3.5 w-3.5" /> {t('customerReplyLabel')}
+                        </p>
+                        {selectedOrder.customerAppealAt && (
+                          <span className="text-[10px] text-sky-700">
+                            {new Date(selectedOrder.customerAppealAt).toLocaleString()}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-espresso">{selectedOrder.customerAppealMessage}</p>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-stone-500">{t('noCustomerReplyYet')}</p>
+                  )}
+
+                  {selectedOrder.paymentStatus === 'refunded' ? (
+                    <p className="text-[11px] font-semibold text-stone-500">
+                      {t('refundedCannotReactivateNote')}
+                    </p>
+                  ) : (
+                    <div className="space-y-2 pt-1">
+                      <p className="text-[11px] text-stone-500">{t('cancelledAppealHint')}</p>
+                      <button
+                        type="button"
+                        disabled={submittingAction}
+                        onClick={() => handleReactivateOrder(selectedOrder._id)}
+                        className="btn-amber w-full justify-center text-xs"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" /> {t('reactivateOrderBtn')}
+                      </button>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <div className="space-y-3 rounded-2xl border border-stone-200 p-4 text-xs">
                   <p className="font-bold text-espresso">{t('updateMillingStage')}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ADMIN_UPDATABLE_STATUSES.map((st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() => handleStatusChange(selectedOrder._id, st)}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                          selectedOrder.status === st
-                            ? 'border-espresso bg-espresso text-white'
-                            : 'border-stone-200 bg-white hover:bg-stone-50'
-                        }`}
-                      >
-                        {tStatus(st)}
-                      </button>
-                    ))}
-                  </div>
+
+                  {showCancelForm ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleStatusChange(selectedOrder._id, 'Cancelled', cancelReason);
+                      }}
+                      className="space-y-2.5 rounded-xl border border-red-200 bg-red-50/70 p-3"
+                    >
+                      <label className="block text-[11px] font-bold text-red-800">
+                        {t('enterCancelReasonTitle')}
+                      </label>
+                      <textarea
+                        rows={3}
+                        required
+                        autoFocus
+                        value={cancelReason}
+                        onChange={(e) => setCancelReason(e.target.value)}
+                        placeholder={t('cancelReasonPlaceholder')}
+                        className="input-field bg-white text-xs"
+                      />
+                      <div className="flex flex-col gap-2 sm:flex-row">
+                        <button
+                          type="button"
+                          onClick={() => setShowCancelForm(false)}
+                          className="btn-secondary flex-1 justify-center text-xs"
+                        >
+                          {t('cancelBtn')}
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={submittingAction || !cancelReason.trim()}
+                          className="btn-primary flex-1 justify-center bg-red-700 text-xs hover:bg-red-800"
+                        >
+                          {t('confirmCancelOrderBtn')}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {ADMIN_UPDATABLE_STATUSES.map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          disabled={submittingAction}
+                          onClick={() => handleStatusChange(selectedOrder._id, st)}
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                            selectedOrder.status === st
+                              ? 'border-espresso bg-espresso text-white'
+                              : st === 'Cancelled'
+                              ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                              : 'border-stone-200 bg-white hover:bg-stone-50'
+                          }`}
+                        >
+                          {tStatus(st)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="border-t border-stone-100 pt-3">
                     <p className="mb-1.5 font-bold text-espresso">{t('assignDeliveryPersonnel')}</p>
-                    <div className="flex gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row">
                       <select
                         value={assignDriverId}
                         onChange={(e) => setAssignDriverId(e.target.value)}
@@ -366,7 +543,7 @@ export default function AdminOrdersPage() {
                         type="button"
                         disabled={!assignDriverId}
                         onClick={handleAssignDelivery}
-                        className="btn-amber shrink-0 px-3 py-1.5 text-xs"
+                        className="btn-amber shrink-0 justify-center px-3 py-1.5 text-xs"
                       >
                         <Truck className="h-3.5 w-3.5" /> {t('assignBtn')}
                       </button>

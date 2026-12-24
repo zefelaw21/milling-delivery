@@ -4,10 +4,15 @@ const { calculateOrderQuote } = require('../services/pricingService');
 const { calculateDrivingRoute } = require('../services/mapsService');
 const {
   reserveStockForOrder,
+  deductReservedStockForOrder,
   releaseReservedStockForOrder,
   restoreStockForOrder,
 } = require('../services/inventoryService');
-const { createNotification, getSocketServer } = require('../services/notificationService');
+const {
+  createNotification,
+  notifyAllAdmins,
+  getSocketServer,
+} = require('../services/notificationService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { parsePagination } = require('../utils/pagination');
@@ -355,6 +360,11 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
   }
 
   if (status === 'Cancelled' && order.status !== 'Cancelled') {
+    const cancelReasonText = String(note || req.body.reason || '').trim();
+    if (!cancelReasonText) {
+      throw new ApiError(400, 'Please provide a cancellation reason.');
+    }
+    order.previousStatus = order.status;
     if (order.inventoryState === 'reserved') {
       await releaseReservedStockForOrder({
         items: order.items.map((it) => ({
@@ -363,7 +373,7 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
         })),
         orderId: order._id,
         performedBy: req.user._id,
-        reason: note || 'Order cancelled by admin',
+        reason: cancelReasonText,
       });
       order.inventoryState = 'released';
     } else if (order.inventoryState === 'deducted' && order.paymentStatus === 'paid') {
@@ -374,26 +384,35 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
         })),
         orderId: order._id,
         performedBy: req.user._id,
-        reason: note || 'Order cancelled by admin',
+        reason: cancelReasonText,
       });
       order.inventoryState = 'restored';
     }
+    if (order.paymentStatus === 'pending') {
+      order.paymentStatus = 'cancelled';
+    }
     order.cancelledAt = new Date();
-    order.cancellationReason = note || 'Cancelled by admin';
+    order.cancellationReason = cancelReasonText;
   }
 
   if (status === 'Grinding Completed') order.grindingCompletedAt = new Date();
   if (status === 'Delivered') order.deliveredAt = new Date();
 
+  const historyNote = String(note || req.body.reason || '').trim();
   order.status = status;
   order.statusHistory.push({
     status,
     changedBy: req.user._id,
     role: 'admin',
-    note,
+    note: historyNote,
     timestamp: new Date(),
   });
   await order.save();
+
+  const populatedOrder = await Order.findById(order._id)
+    .populate('customer', 'fullName email phone')
+    .populate('assignedDeliveryPerson', 'fullName phone deliveryProfile')
+    .populate('items');
 
   const io = getSocketServer();
   if (io) {
@@ -417,8 +436,8 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
       type: notifTemplate.type,
       title: `${notifTemplate.title} (${order.orderNumber})`,
       titleAm: `${notifTemplate.titleAm} (${order.orderNumber})`,
-      message: note || notifTemplate.message,
-      messageAm: notifTemplate.messageAm,
+      message: historyNote || notifTemplate.message,
+      messageAm: historyNote || notifTemplate.messageAm,
       relatedOrder: order._id,
       sendSms: ['Grinding Completed', 'Cancelled'].includes(status),
     }).catch(() => {});
@@ -427,7 +446,7 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
   res.json({
     success: true,
     message: `Order status updated to "${status}"`,
-    data: order,
+    data: populatedOrder,
   });
 });
 
@@ -467,6 +486,7 @@ const cancelOrder = asyncHandler(async (req, res) => {
     return res.json({ success: true, message: 'Order is already cancelled.', data: order });
   }
 
+  order.previousStatus = order.status;
   if (order.inventoryState === 'reserved') {
     await releaseReservedStockForOrder({
       items: order.items.map((it) => ({
@@ -501,6 +521,175 @@ const cancelOrder = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * POST /api/v1/orders/:id/appeal
+ * Customer: Sends a message/explanation to Admin for a cancelled order.
+ */
+const submitOrderAppeal = asyncHandler(async (req, res) => {
+  const message = String(req.body.message || '').trim();
+  if (message.length < 2) {
+    throw new ApiError(400, 'Please enter a message for the admin.');
+  }
+
+  const order = await Order.findById(req.params.id);
+  if (!order) {
+    throw new ApiError(404, 'Order not found.');
+  }
+  if (order.customer.toString() !== req.user._id.toString()) {
+    throw new ApiError(403, 'Not authorized to message about this order.');
+  }
+  if (order.status !== 'Cancelled') {
+    throw new ApiError(400, 'You can only send a cancellation reply on a cancelled order.');
+  }
+
+  order.customerAppealMessage = message;
+  order.customerAppealAt = new Date();
+  order.statusHistory.push({
+    status: 'Cancelled',
+    changedBy: req.user._id,
+    role: 'customer',
+    note: `Customer reply: ${message}`,
+    timestamp: new Date(),
+  });
+  await order.save();
+
+  await notifyAllAdmins({
+    type: 'order_placed',
+    title: `Customer Reply on Cancelled Order (${order.orderNumber})`,
+    titleAm: `በተሰረዘ ትዕዛዝ ላይ የደንበኛ መልዕክት (${order.orderNumber})`,
+    message,
+    messageAm: message,
+    relatedOrder: order._id,
+  }).catch(() => {});
+
+  const io = getSocketServer();
+  if (io) {
+    io.to(`order:${order._id}`).emit('order:status_updated', {
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      status: order.status,
+    });
+  }
+
+  res.json({
+    success: true,
+    message: 'Your message has been sent to the admin.',
+    data: order,
+  });
+});
+
+/**
+ * POST /api/v1/orders/:id/reactivate
+ * Admin: Reactivates a cancelled order so processing/payment can continue.
+ */
+const reactivateOrder = asyncHandler(async (req, res) => {
+  const note = String(req.body.note || '').trim();
+  const order = await Order.findById(req.params.id).populate('items');
+  if (!order) {
+    throw new ApiError(404, 'Order not found.');
+  }
+  if (order.status !== 'Cancelled') {
+    throw new ApiError(400, 'Only cancelled orders can be reactivated.');
+  }
+  if (order.paymentStatus === 'refunded') {
+    throw new ApiError(400, 'Refunded orders cannot be reactivated.');
+  }
+
+  const itemSpecs = order.items.map((it) => ({
+    ingredientId: it.ingredient,
+    quantityKg: it.quantityKg,
+  }));
+
+  if (order.paymentStatus === 'paid') {
+    if (order.inventoryState === 'restored' || order.inventoryState === 'released' || order.inventoryState === 'none') {
+      await reserveStockForOrder({
+        items: itemSpecs,
+        orderId: order._id,
+        performedBy: req.user._id,
+      });
+      await deductReservedStockForOrder({
+        items: itemSpecs,
+        orderId: order._id,
+        performedBy: req.user._id,
+      });
+      order.inventoryState = 'deducted';
+    }
+    const restorableStatuses = [
+      'Order Confirmed',
+      'Preparing Ingredients',
+      'Grinding in Progress',
+      'Grinding Completed',
+      'Assigned for Delivery',
+      'Out for Delivery',
+    ];
+    order.status = restorableStatuses.includes(order.previousStatus)
+      ? order.previousStatus
+      : 'Order Confirmed';
+  } else {
+    if (order.inventoryState === 'released' || order.inventoryState === 'none') {
+      await reserveStockForOrder({
+        items: itemSpecs,
+        orderId: order._id,
+        performedBy: req.user._id,
+      });
+      order.inventoryState = 'reserved';
+    }
+    order.paymentStatus = 'pending';
+    order.reservationExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+    order.status = 'Awaiting Payment';
+  }
+
+  order.cancelledAt = null;
+  order.cancellationReason = '';
+  order.customerAppealMessage = '';
+  order.customerAppealAt = null;
+  order.previousStatus = '';
+  order.statusHistory.push({
+    status: order.status,
+    changedBy: req.user._id,
+    role: 'admin',
+    note: note || 'Order reactivated by admin',
+    timestamp: new Date(),
+  });
+  await order.save();
+
+  const populatedOrder = await Order.findById(order._id)
+    .populate('customer', 'fullName email phone')
+    .populate('assignedDeliveryPerson', 'fullName phone deliveryProfile')
+    .populate('items');
+
+  const io = getSocketServer();
+  if (io) {
+    io.to(`order:${order._id}`).emit('order:status_updated', {
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      status: order.status,
+    });
+    io.to(`user:${order.customer}`).emit('order:status_updated', {
+      orderId: order._id,
+      orderNumber: order.orderNumber,
+      status: order.status,
+    });
+  }
+
+  await createNotification({
+    recipient: order.customer,
+    recipientRole: 'customer',
+    type: 'order_confirmed',
+    title: `Order Reactivated (${order.orderNumber})`,
+    titleAm: `ትዕዛዝዎ እንደገና ነቅቷል (${order.orderNumber})`,
+    message: `Your order ${order.orderNumber} has been reactivated and is now "${order.status}".`,
+    messageAm: `ትዕዛዝዎ ${order.orderNumber} በአስተዳዳሪው እንደገና ነቅቷል።`,
+    relatedOrder: order._id,
+  }).catch(() => {});
+
+  res.json({
+    success: true,
+    message: 'Order reactivated successfully.',
+    data: populatedOrder,
+  });
+});
+
 module.exports = {
   previewOrderQuote,
   createOrder,
@@ -508,4 +697,6 @@ module.exports = {
   getOrderById,
   updateOrderStatus,
   cancelOrder,
+  submitOrderAppeal,
+  reactivateOrder,
 };
