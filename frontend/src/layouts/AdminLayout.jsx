@@ -43,8 +43,8 @@ export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = () => {
+    navigate('/', { replace: true });
     logout();
-    navigate('/');
   };
 
   const linkClass = ({ isActive }) =>

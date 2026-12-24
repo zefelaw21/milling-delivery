@@ -420,36 +420,6 @@ export default function MillBuilderPage() {
         <p className="hidden text-xs text-stone-500 lg:block">{t('builderDesktopHint')}</p>
       </div>
 
-      {/* Guided Step Progress Bar (3 steps on desktop, 4 steps on mobile) */}
-      <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-sm lg:grid-cols-3">
-        {MOBILE_STEPS.map((s) => {
-          const desktopActive = s.id === 3 && mobileStep === 4 ? true : mobileStep === s.id;
-          const completed = mobileStep > s.id;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => {
-                if (s.id <= mobileStep || (s.id === 2 && selectedProduct) || (s.id === 3 && selectedItems.length > 0)) {
-                  goToMobileStep(s.id);
-                }
-              }}
-              className={`rounded-xl px-2 py-2 text-center text-[11px] font-extrabold transition sm:text-xs ${
-                s.id === 4 ? 'lg:hidden' : ''
-              } ${
-                desktopActive
-                  ? 'bg-espresso text-white'
-                  : completed
-                  ? 'bg-emerald-50 text-emerald-800'
-                  : 'text-stone-400'
-              }`}
-            >
-              {localizedText(s.label, s.labelAm)}
-            </button>
-          );
-        })}
-      </div>
-
       {error && (
         <div className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -459,7 +429,41 @@ export default function MillBuilderPage() {
 
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Main Left Column */}
-        <div className="space-y-8 lg:col-span-8">
+        <div className="space-y-4 lg:col-span-8">
+          {/* Guided Step Progress Bar (constrained to left form width, never above payment sidebar) */}
+          <div className="grid grid-cols-4 gap-1 rounded-xl border border-stone-200 bg-white p-1 shadow-sm lg:grid-cols-3">
+            {MOBILE_STEPS.map((s) => {
+              const desktopActive = s.id === 3 && mobileStep === 4 ? true : mobileStep === s.id;
+              const completed = mobileStep > s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    if (
+                      s.id <= mobileStep ||
+                      (s.id === 2 && selectedProduct) ||
+                      (s.id === 3 && selectedItems.length > 0)
+                    ) {
+                      goToMobileStep(s.id);
+                    }
+                  }}
+                  className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-extrabold transition ${
+                    s.id === 4 ? 'lg:hidden' : ''
+                  } ${
+                    desktopActive
+                      ? 'bg-espresso text-white'
+                      : completed
+                      ? 'bg-emerald-50 text-emerald-800'
+                      : 'text-stone-400'
+                  }`}
+                >
+                  {localizedText(s.label, s.labelAm)}
+                </button>
+              );
+            })}
+          </div>
+
           {/* STEP 1: Product Selection */}
           <section className={`surface-card p-4 sm:p-6 ${mobileStep === 1 ? 'block' : 'hidden'}`}>
             <h2 className="text-lg font-extrabold text-espresso">{t('step1Title')}</h2>

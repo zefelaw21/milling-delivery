@@ -18,8 +18,8 @@ export default function DeliveryLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = () => {
+    navigate('/', { replace: true });
     logout();
-    navigate('/');
   };
 
   const linkClass = ({ isActive }) =>
