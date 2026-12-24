@@ -149,6 +149,7 @@ export default function RegisterModal() {
     openLoginModal,
     pendingRedirect,
     loginNoticeRole,
+    loginNoticeUserId,
   } = useAuth();
   const navigate = useNavigate();
 
@@ -176,17 +177,34 @@ export default function RegisterModal() {
           onSuccess={(user) => {
             const redirectTarget = pendingRedirect;
             const expectedRole = loginNoticeRole;
+            const expectedUserId = loginNoticeUserId;
             closeRegisterModal();
-            if (redirectTarget && (!expectedRole || user?.role === expectedRole)) {
-              const cleaned = redirectTarget.replace(/([?&])forRole=[^&]+&?/, '$1').replace(/[?&]$/, '');
-              navigate(cleaned || '/');
+            const roleMatches = !expectedRole || user?.role === expectedRole;
+            const userMatches = !expectedUserId || String(user?._id) === String(expectedUserId);
+            if (redirectTarget && roleMatches && userMatches) {
+              try {
+                const u = new URL(redirectTarget, window.location.origin);
+                u.searchParams.delete('forRole');
+                u.searchParams.delete('forUser');
+                const qs = u.searchParams.toString();
+                navigate(`${u.pathname}${qs ? `?${qs}` : ''}`);
+                return;
+              } catch {
+                // fallback below
+              }
             }
+            navigate('/builder');
           }}
           onLoginClick={() => {
             const redirectTarget = pendingRedirect;
             const expectedRole = loginNoticeRole;
+            const expectedUserId = loginNoticeUserId;
             closeRegisterModal();
-            openLoginModal({ redirectTo: redirectTarget, noticeRole: expectedRole });
+            openLoginModal({
+              redirectTo: redirectTarget,
+              noticeRole: expectedRole,
+              noticeUserId: expectedUserId,
+            });
           }}
         />
       </div>

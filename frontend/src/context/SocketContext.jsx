@@ -208,6 +208,7 @@ export function SocketProvider({ children }) {
         const body = (isAm && notif.messageAm) || notif.message || '';
         const targetRole = user?.role || 'customer';
         const params = new URLSearchParams({ forRole: targetRole });
+        if (user?._id) params.set('forUser', String(user._id));
         if (notif?._id) params.set('notifId', String(notif._id));
         const query = params.toString();
         const targetUrl =

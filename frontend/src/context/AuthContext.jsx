@@ -18,15 +18,18 @@ export function AuthProvider({ children }) {
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
   const [pendingRedirect, setPendingRedirect] = useState('');
   const [loginNoticeRole, setLoginNoticeRole] = useState('');
+  const [loginNoticeUserId, setLoginNoticeUserId] = useState('');
 
   const openLoginModal = useCallback((opts = {}) => {
     setRegisterModalOpen(false);
     if (opts && typeof opts === 'object' && !opts.nativeEvent && !opts.target) {
       setPendingRedirect(opts.redirectTo || '');
       setLoginNoticeRole(opts.noticeRole || '');
+      setLoginNoticeUserId(opts.noticeUserId || '');
     } else {
       setPendingRedirect('');
       setLoginNoticeRole('');
+      setLoginNoticeUserId('');
     }
     setLoginModalOpen(true);
   }, []);
@@ -35,6 +38,7 @@ export function AuthProvider({ children }) {
     setLoginModalOpen(false);
     setPendingRedirect('');
     setLoginNoticeRole('');
+    setLoginNoticeUserId('');
   }, []);
 
   const openRegisterModal = useCallback(() => {
@@ -45,6 +49,7 @@ export function AuthProvider({ children }) {
     setRegisterModalOpen(false);
     setPendingRedirect('');
     setLoginNoticeRole('');
+    setLoginNoticeUserId('');
   }, []);
 
   const persistSession = useCallback((nextToken, nextUser) => {
@@ -126,6 +131,7 @@ export function AuthProvider({ children }) {
         closeLoginModal,
         pendingRedirect,
         loginNoticeRole,
+        loginNoticeUserId,
         registerModalOpen,
         openRegisterModal,
         closeRegisterModal,

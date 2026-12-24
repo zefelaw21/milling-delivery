@@ -116,7 +116,7 @@ export default function App() {
                 <Route
                   path="/delivery"
                   element={
-                    <ProtectedRoute roles={['delivery', 'admin']}>
+                    <ProtectedRoute roles={['delivery']}>
                       <DeliveryLayout />
                     </ProtectedRoute>
                   }

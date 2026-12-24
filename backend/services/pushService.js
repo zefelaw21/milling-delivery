@@ -62,9 +62,11 @@ const getVapidPublicKey = async () => {
   return publicKey;
 };
 
-const resolveNotificationTargetUrl = (userRole, notifDoc) => {
+const resolveNotificationTargetUrl = (userRole, notifDoc, userId = null) => {
   const params = [];
   if (userRole) params.push(`forRole=${encodeURIComponent(userRole)}`);
+  const targetUserId = userId || notifDoc?.recipient;
+  if (targetUserId) params.push(`forUser=${encodeURIComponent(String(targetUserId))}`);
   if (notifDoc?._id) params.push(`notifId=${encodeURIComponent(String(notifDoc._id))}`);
   const query = params.join('&');
 
@@ -100,7 +102,7 @@ const sendPushToUser = async (userId, notifDoc) => {
   const isAm = user.preferredLanguage === 'am';
   const title = isAm && notifDoc.titleAm ? notifDoc.titleAm : notifDoc.title;
   const body = isAm && notifDoc.messageAm ? notifDoc.messageAm : notifDoc.message;
-  const url = resolveNotificationTargetUrl(user.role, notifDoc);
+  const url = resolveNotificationTargetUrl(user.role, notifDoc, user._id);
 
   const payload = JSON.stringify({
     title: title || 'Alem Smart Mill',

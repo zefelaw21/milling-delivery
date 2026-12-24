@@ -219,6 +219,8 @@ export const translations = {
       'This notification belongs to a {requiredRole} account, while you are currently signed in as {currentRole}.',
     signInAsRoleBtn: 'Sign In as {role}',
     returnToMyAccountBtn: 'Back to My Console',
+    wrongNotificationAccountError:
+      'This notification belongs to a different account. Please log in with the account it was sent to.',
     noNotificationsYet: 'No notifications yet.',
 
     // Receipt Modal
@@ -829,6 +831,8 @@ export const translations = {
       'ይህ ማሳወቂያ ለ{requiredRole} መለያ የተላከ ነው፤ አሁን የገቡት ግን በ{currentRole} መለያ ነው።',
     signInAsRoleBtn: 'በ{role} ይግቡ',
     returnToMyAccountBtn: 'ወደ የእኔ ገጽ ተመለስ',
+    wrongNotificationAccountError:
+      'ይህ ማሳወቂያ የሌላ መለያ ነው። እባክዎ ማሳወቂያው በተላከበት መለያ ይግቡ።',
     noNotificationsYet: 'እስካሁን ምንም ማሳወቂያ የለም።',
 
     // Receipt Modal
