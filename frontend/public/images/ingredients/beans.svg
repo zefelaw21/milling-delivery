@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" rx="28" fill="#EFEBE9"/>
+  <g fill="#8D6E63" stroke="#4E342E" stroke-width="3">
+    <ellipse cx="92" cy="102" rx="24" ry="16" transform="rotate(-25 92 102)"/>
+    <ellipse cx="142" cy="104" rx="24" ry="16" transform="rotate(20 142 104)"/>
+    <ellipse cx="105" cy="142" rx="24" ry="16" transform="rotate(15 105 142)"/>
+    <ellipse cx="144" cy="142" rx="24" ry="16" transform="rotate(-15 144 142)"/>
+  </g>
+  <text x="120" y="214" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="800" fill="#3E2723">ባቄላ • Fava Beans</text>
+</svg>
