@@ -1,4 +1,4 @@
-const { calculateDrivingRoute, geocodeLocation } = require('../services/mapsService');
+const { calculateDrivingRoute, geocodeLocation, parseGoogleMapsLink } = require('../services/mapsService');
 const { calculateDeliveryCost, getActivePricing } = require('../services/pricingService');
 const asyncHandler = require('../utils/asyncHandler');
 
@@ -45,7 +45,22 @@ const geocode = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * POST /api/v1/maps/parse-link
+ * Parses full or shortened Google Maps URLs into latitude, longitude, and Street / Sub-City address.
+ */
+const analyzeMapLink = asyncHandler(async (req, res) => {
+  const { url } = req.body;
+  const result = await parseGoogleMapsLink(url);
+
+  res.json({
+    success: true,
+    data: result,
+  });
+});
+
 module.exports = {
   getRouteAndDeliveryEstimate,
   geocode,
+  analyzeMapLink,
 };

@@ -347,13 +347,12 @@ export default function MillBuilderPage() {
         </div>
       </div>
 
-      {/* No Cash Back / Location Warning */}
+      {/* No Cash Back Warning */}
       <div className="rounded-2xl border border-amber-300 bg-amber-50/80 p-3 text-[11px] leading-relaxed text-amber-950">
         <p className="flex items-center gap-1.5 font-extrabold">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
           {t('noCashbackTitle')}
         </p>
-        <p className="mt-0.5">{t('noCashbackDesc')}</p>
       </div>
 
       {/* Payment Gateway Selection */}

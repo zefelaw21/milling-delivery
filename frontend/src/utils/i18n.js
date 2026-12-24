@@ -92,8 +92,6 @@ export const translations = {
     totalAmount: 'Total Payment',
     roadDistance: 'Road Distance',
     noCashbackTitle: 'No Cash Back or Return After Payment',
-    noCashbackDesc:
-      'Once paid, custom-milled orders cannot be returned or refunded in cash. Please make sure your delivery location and phone number are 100% correct.',
     selectPaymentGateway: 'Select Ethiopian Payment Gateway',
     processing: 'Processing...',
     orderNow: 'ORDER NOW & PAY',
@@ -218,12 +216,22 @@ export const translations = {
 
     // Google Map Picker
     searchAddisPlaceholder: 'Search Addis Ababa street or landmark...',
+    searchBtn: 'Search',
+    searchingPlace: 'Searching...',
+    searchResultsHint: 'Available matches (tap to switch):',
+    locationNotFound:
+      'No matching location found. Try another street/landmark or paste a Google Maps link.',
     useMyGps: 'Use My GPS',
     gpsNotSupported: 'Device GPS is not supported in this browser.',
     gpsReadError:
       'Could not read GPS location. Check browser location permission or click on the map.',
-    mapsApiKeyMissingWarning:
-      'Google Maps browser API key (VITE_GOOGLE_MAPS_API_KEY) is not configured yet. You can still pin Addis Ababa zones, enter exact GPS coordinates, or use your device GPS.',
+    pasteGoogleMapsLinkLabel: 'Paste Google Maps Location Link',
+    pasteGoogleMapsLinkPlaceholder: 'Paste https://www.google.com/maps/... or maps.app.goo.gl/...',
+    analyzeLinkBtn: 'Analyze',
+    analyzingLinkBtn: 'Analyzing...',
+    mapLinkAnalyzed: 'Location, GPS coordinates, and address filled automatically.',
+    invalidMapLink:
+      'Could not extract coordinates from that link. Paste a Google Maps place/pin link or coordinates.',
     latitudeLabel: 'Latitude',
     longitudeLabel: 'Longitude',
     pinnedGpsLabel: 'Pinned GPS',
@@ -674,8 +682,6 @@ export const translations = {
     totalAmount: 'ጠቅላላ ክፍያ',
     roadDistance: 'የመንገድ ርቀት',
     noCashbackTitle: 'ከክፍያ በኋላ ገንዘብ ተመላሽ ወይም መመለስ የለም',
-    noCashbackDesc:
-      'ከተከፈለ በኋላ ብጁ የተፈጩ ትዕዛዞች አይመለሱም ወይም በጥሬ ገንዘብ አይተኩም። እባክዎ የመድረሻ አድራሻዎ እና ስልክ ቁጥርዎ 100% ትክክል መሆኑን ያረጋግጡ።',
     selectPaymentGateway: 'የኢትዮጵያ የክፍያ መንገድ ይምረጡ',
     processing: 'በሂደት ላይ...',
     orderNow: 'አሁን ይዘዙ እና ይክፈሉ',
@@ -799,12 +805,22 @@ export const translations = {
 
     // Google Map Picker
     searchAddisPlaceholder: 'የአዲስ አበባ መንገድ ወይም ምልክት ይፈልጉ...',
+    searchBtn: 'ፈልግ',
+    searchingPlace: 'በመፈለግ ላይ...',
+    searchResultsHint: 'የተገኙ ቦታዎች (ለመምረጥ ይንኩ):',
+    locationNotFound:
+      'ተዛማጅ ቦታ አልተገኘም። ሌላ የመንገድ ወይም የቦታ ስም ይሞክሩ ወይም የGoogle Maps አገናኝ ይለጥፉ።',
     useMyGps: 'የእኔን GPS ተጠቀም',
     gpsNotSupported: 'በዚህ አሳሽ ውስጥ የመሣሪያ GPS አይደገፍም።',
     gpsReadError:
       'የGPS አካባቢን ማንበብ አልተቻለም። የአሳሹን የአካባቢ ፈቃድ ያረጋግጡ ወይም በካርታው ላይ ይንኩ።',
-    mapsApiKeyMissingWarning:
-      'የGoogle Maps አሳሽ ቁልፍ (VITE_GOOGLE_MAPS_API_KEY) ገና አልተዋቀረም። አሁንም የአዲስ አበባ አካባቢዎችን መምረጥ፣ GPS ማስገባት ወይም የመሣሪያዎን GPS መጠቀም ይችላሉ።',
+    pasteGoogleMapsLinkLabel: 'የGoogle Maps አድራሻ አገናኝ (Link) ይለጥፉ',
+    pasteGoogleMapsLinkPlaceholder: 'https://www.google.com/maps/... ወይም maps.app.goo.gl/... እዚህ ይለጥፉ',
+    analyzeLinkBtn: 'ተንትን',
+    analyzingLinkBtn: 'በመተንተን ላይ...',
+    mapLinkAnalyzed: 'ቦታው፣ የGPS መጋጠሚያዎች እና አድራሻው በራስ-ሰር ተሞልተዋል።',
+    invalidMapLink:
+      'ከዚህ አገናኝ መጋጠሚያ ማግኘት አልተቻለም። እባክዎ የGoogle Maps አገናኝ ወይም GPS ያስገቡ።',
     latitudeLabel: 'ላቲቲውድ (Latitude)',
     longitudeLabel: 'ሎንጊቲውድ (Longitude)',
     pinnedGpsLabel: 'የተመረጠ GPS',

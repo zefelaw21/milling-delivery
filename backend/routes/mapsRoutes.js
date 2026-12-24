@@ -1,6 +1,6 @@
 const express = require('express');
 const { body, query } = require('express-validator');
-const { getRouteAndDeliveryEstimate, geocode } = require('../controllers/mapsController');
+const { getRouteAndDeliveryEstimate, geocode, analyzeMapLink } = require('../controllers/mapsController');
 const { protect } = require('../middleware/auth');
 const validateRequest = require('../middleware/validate');
 
@@ -25,6 +25,13 @@ router.get(
   ],
   validateRequest,
   geocode
+);
+
+router.post(
+  '/parse-link',
+  [body('url').isString().trim().notEmpty().withMessage('Google Maps link is required.')],
+  validateRequest,
+  analyzeMapLink
 );
 
 module.exports = router;

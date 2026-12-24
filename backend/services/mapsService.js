@@ -288,6 +288,77 @@ const geocodeLocation = async ({ address, latitude, longitude }) => {
     };
   }
 
+  if (address && !hasCoords) {
+    const trimmedQuery = String(address).trim();
+    try {
+      const osmSearch = await axios.get('https://nominatim.openstreetmap.org/search', {
+        params: {
+          format: 'jsonv2',
+          q: trimmedQuery,
+          countrycodes: 'et',
+          limit: 5,
+          addressdetails: 1,
+        },
+        headers: {
+          'User-Agent': 'AlemSmartFlourMill/1.0',
+          'Accept-Language': 'en',
+        },
+        timeout: 6000,
+      });
+      if (Array.isArray(osmSearch.data) && osmSearch.data.length > 0) {
+        const results = osmSearch.data
+          .map((item) => {
+            const baseAddr =
+              formatNominatimAddress(item) || cleanGoogleFormattedAddress(item.display_name);
+            const placeTitle = String(item.name || '').trim();
+            const formattedAddress =
+              placeTitle &&
+              baseAddr &&
+              !baseAddr.toLowerCase().includes(placeTitle.toLowerCase())
+                ? `${placeTitle}, ${baseAddr}`
+                : baseAddr || placeTitle;
+            return {
+              formattedAddress,
+              latitude: Number(item.lat),
+              longitude: Number(item.lon),
+            };
+          })
+          .filter((r) => Number.isFinite(r.latitude) && Number.isFinite(r.longitude));
+        if (results.length > 0) {
+          return {
+            configured: isKeyConfigured(apiKey),
+            source: 'nominatim_osm',
+            results,
+          };
+        }
+      }
+    } catch {
+      // Fall through to Addis zone text matcher
+    }
+
+    const qLower = trimmedQuery.toLowerCase();
+    const tokens = qLower.split(/[\s,/+-]+/).filter((w) => w.length >= 2);
+    const zoneMatches = ADDIS_ZONES.filter((z) => {
+      const labelLower = z.label.toLowerCase();
+      return (
+        labelLower.includes(qLower) ||
+        tokens.some((tok) => labelLower.includes(tok))
+      );
+    }).map((z) => ({
+      formattedAddress: z.label,
+      latitude: z.lat,
+      longitude: z.lng,
+    }));
+
+    if (zoneMatches.length > 0) {
+      return {
+        configured: isKeyConfigured(apiKey),
+        source: 'zone_estimate',
+        results: zoneMatches,
+      };
+    }
+  }
+
   return {
     configured: isKeyConfigured(apiKey),
     results: [],
@@ -295,7 +366,182 @@ const geocodeLocation = async ({ address, latitude, longitude }) => {
   };
 };
 
+const isValidLatLng = (lat, lng) =>
+  Number.isFinite(lat) &&
+  Number.isFinite(lng) &&
+  lat >= -90 &&
+  lat <= 90 &&
+  lng >= -180 &&
+  lng <= 180;
+
+const parseLatLngPair = (text = '') => {
+  const m = String(text)
+    .trim()
+    .match(/^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lng = Number(m[2]);
+  return isValidLatLng(lat, lng) ? { latitude: lat, longitude: lng } : null;
+};
+
+const extractPlaceNameFromGoogleUrl = (rawUrl = '') => {
+  const match = String(rawUrl).match(/\/maps\/(?:place|search)\/([^/@?]+)/i);
+  if (!match) return '';
+  let decoded = '';
+  try {
+    decoded = decodeURIComponent(match[1].replace(/\+/g, ' ')).trim();
+  } catch {
+    decoded = match[1].replace(/\+/g, ' ').trim();
+  }
+  if (!decoded) return '';
+  if (/^\d+°/.test(decoded) || parseLatLngPair(decoded)) return '';
+  return decoded;
+};
+
+const extractCoordsFromGoogleUrl = (rawUrl = '') => {
+  const input = String(rawUrl || '').trim();
+  const direct = parseLatLngPair(input);
+  if (direct) return direct;
+
+  // Priority 1: Exact pinned marker (!3dLAT!4dLNG) — use last match in URL
+  const dataPinMatches = [...input.matchAll(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/g)];
+  if (dataPinMatches.length > 0) {
+    const last = dataPinMatches[dataPinMatches.length - 1];
+    const lat = Number(last[1]);
+    const lng = Number(last[2]);
+    if (isValidLatLng(lat, lng)) return { latitude: lat, longitude: lng };
+  }
+
+  // Priority 2: Query parameters (q, query, ll, center, destination, daddr, saddr)
+  try {
+    const parsedUrl = new URL(input);
+    for (const key of ['q', 'query', 'll', 'center', 'destination', 'daddr', 'saddr']) {
+      const val = parsedUrl.searchParams.get(key);
+      if (val) {
+        const pair = parseLatLngPair(val);
+        if (pair) return pair;
+      }
+    }
+  } catch {
+    // Ignore invalid URL object, try regex below
+  }
+
+  // Priority 3: Viewport center (@LAT,LNG)
+  const atMatch = input.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  if (atMatch) {
+    const lat = Number(atMatch[1]);
+    const lng = Number(atMatch[2]);
+    if (isValidLatLng(lat, lng)) return { latitude: lat, longitude: lng };
+  }
+
+  return null;
+};
+
+const isAllowedGoogleMapsHost = (hostname = '') =>
+  /^(?:(?:www\.|maps\.)?google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl|g\.co)$/i.test(hostname);
+
+/**
+ * Resolves shortened Google Maps URLs (e.g. maps.app.goo.gl) and extracts
+ * pinned latitude, longitude, place name, and formatted Street / Sub-City address.
+ */
+const parseGoogleMapsLink = async (rawInput = '') => {
+  let targetUrl = String(rawInput || '').trim();
+  if (!targetUrl) {
+    return { found: false, warning: 'Paste a Google Maps link or coordinates.' };
+  }
+
+  let coords = extractCoordsFromGoogleUrl(targetUrl);
+  let placeName = extractPlaceNameFromGoogleUrl(targetUrl);
+
+  // If it's a shortened Google link (or lacks direct coordinates), expand redirect safely
+  if (!coords) {
+    try {
+      const urlObj = new URL(targetUrl);
+      if (
+        (urlObj.protocol === 'https:' || urlObj.protocol === 'http:') &&
+        isAllowedGoogleMapsHost(urlObj.hostname)
+      ) {
+        const resp = await axios.get(targetUrl, {
+          maxRedirects: 5,
+          timeout: 6000,
+          headers: { 'User-Agent': 'AlemSmartFlourMill/1.0' },
+          validateStatus: (status) => status >= 200 && status < 400,
+        });
+        const expandedUrl = resp.request?.res?.responseUrl || resp.headers?.location || targetUrl;
+        if (expandedUrl) {
+          targetUrl = expandedUrl;
+          coords = extractCoordsFromGoogleUrl(expandedUrl);
+          if (!placeName) {
+            placeName = extractPlaceNameFromGoogleUrl(expandedUrl);
+          }
+        }
+      }
+    } catch {
+      // Fall through to query fallback if redirect fails
+    }
+  }
+
+  if (coords) {
+    const lat = Number(coords.latitude.toFixed(6));
+    const lng = Number(coords.longitude.toFixed(6));
+    const geo = await geocodeLocation({ latitude: lat, longitude: lng });
+    let resolvedAddress = geo.results?.[0]?.formattedAddress || '';
+
+    if (placeName) {
+      const normalizedGeo = resolvedAddress.toLowerCase();
+      const normalizedPlace = placeName.toLowerCase();
+      if (!resolvedAddress) {
+        resolvedAddress = placeName;
+      } else if (!normalizedGeo.includes(normalizedPlace)) {
+        const cleanedGeo = resolvedAddress.replace(/^Near\s+/i, '').trim();
+        resolvedAddress = `${placeName}, ${cleanedGeo}`;
+      }
+    }
+
+    return {
+      found: true,
+      latitude: lat,
+      longitude: lng,
+      placeName,
+      formattedAddress: resolvedAddress,
+      resolvedUrl: targetUrl,
+    };
+  }
+
+  // Fallback: forward-geocode extracted place name or q parameter
+  let textQuery = placeName;
+  if (!textQuery) {
+    try {
+      const urlObj = new URL(targetUrl);
+      textQuery = urlObj.searchParams.get('q') || urlObj.searchParams.get('query') || '';
+    } catch {
+      textQuery = '';
+    }
+  }
+
+  if (textQuery) {
+    const geo = await geocodeLocation({ address: textQuery });
+    const first = geo.results?.[0];
+    if (first && isValidLatLng(first.latitude, first.longitude)) {
+      return {
+        found: true,
+        latitude: Number(first.latitude.toFixed(6)),
+        longitude: Number(first.longitude.toFixed(6)),
+        placeName: textQuery,
+        formattedAddress: first.formattedAddress || textQuery,
+        resolvedUrl: targetUrl,
+      };
+    }
+  }
+
+  return {
+    found: false,
+    warning: 'Could not extract coordinates from this Google Maps link.',
+  };
+};
+
 module.exports = {
   calculateDrivingRoute,
   geocodeLocation,
+  parseGoogleMapsLink,
 };
