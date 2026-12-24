@@ -147,8 +147,8 @@ export default function CustomerLayout() {
   );
 
   const handleLogout = () => {
-    navigate('/', { replace: true });
     logout();
+    navigate('/', { replace: true });
   };
 
   const navLinkClass = ({ isActive }) =>

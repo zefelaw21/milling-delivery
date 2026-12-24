@@ -29,8 +29,8 @@ export default function ConsoleShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const handleLogout = () => {
-    navigate('/', { replace: true });
     logout();
+    navigate('/', { replace: true });
   };
 
   const linkClass = ({ isActive }) =>

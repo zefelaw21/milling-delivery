@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import api from '../services/api';
 
 const AuthContext = createContext(null);
@@ -19,8 +19,10 @@ export function AuthProvider({ children }) {
   const [pendingRedirect, setPendingRedirect] = useState('');
   const [loginNoticeRole, setLoginNoticeRole] = useState('');
   const [loginNoticeUserId, setLoginNoticeUserId] = useState('');
+  const suppressAuthPromptRef = useRef(false);
 
   const openLoginModal = useCallback((opts = {}) => {
+    suppressAuthPromptRef.current = false;
     setRegisterModalOpen(false);
     if (opts && typeof opts === 'object' && !opts.nativeEvent && !opts.target) {
       setPendingRedirect(opts.redirectTo || '');
@@ -42,6 +44,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const openRegisterModal = useCallback(() => {
+    suppressAuthPromptRef.current = false;
     setLoginModalOpen(false);
     setRegisterModalOpen(true);
   }, []);
@@ -53,13 +56,25 @@ export function AuthProvider({ children }) {
   }, []);
 
   const persistSession = useCallback((nextToken, nextUser) => {
+    suppressAuthPromptRef.current = false;
     localStorage.setItem('mill_token', nextToken);
     localStorage.setItem('mill_user', JSON.stringify(nextUser));
     setToken(nextToken);
     setUser(nextUser);
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback((preservePrompt = false) => {
+    if (!preservePrompt) {
+      suppressAuthPromptRef.current = true;
+      setTimeout(() => {
+        suppressAuthPromptRef.current = false;
+      }, 600);
+      setLoginModalOpen(false);
+      setRegisterModalOpen(false);
+      setPendingRedirect('');
+      setLoginNoticeRole('');
+      setLoginNoticeUserId('');
+    }
     localStorage.removeItem('mill_token');
     localStorage.removeItem('mill_user');
     setToken(null);
@@ -132,6 +147,7 @@ export function AuthProvider({ children }) {
         pendingRedirect,
         loginNoticeRole,
         loginNoticeUserId,
+        suppressAuthPromptRef,
         registerModalOpen,
         openRegisterModal,
         closeRegisterModal,

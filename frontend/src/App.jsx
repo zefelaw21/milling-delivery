@@ -60,7 +60,7 @@ export default function App() {
                   <Route
                     path="/payment/callback"
                     element={
-                      <ProtectedRoute roles={['customer', 'admin']}>
+                      <ProtectedRoute roles={['customer']}>
                         <PaymentCallbackPage />
                       </ProtectedRoute>
                     }
@@ -68,7 +68,7 @@ export default function App() {
                   <Route
                     path="/orders"
                     element={
-                      <ProtectedRoute roles={['customer', 'admin']}>
+                      <ProtectedRoute roles={['customer']}>
                         <OrdersPage />
                       </ProtectedRoute>
                     }
@@ -76,7 +76,7 @@ export default function App() {
                   <Route
                     path="/orders/:id"
                     element={
-                      <ProtectedRoute roles={['customer', 'admin']}>
+                      <ProtectedRoute roles={['customer']}>
                         <OrderTrackingPage />
                       </ProtectedRoute>
                     }

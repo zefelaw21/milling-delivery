@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 
 export default function ProtectedRoute({ children, roles = [] }) {
-  const { isAuthenticated, user, loading, openLoginModal } = useAuth();
+  const { isAuthenticated, user, loading, openLoginModal, suppressAuthPromptRef } = useAuth();
   const { markMatchingAsRead } = useSocket() || {};
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -37,7 +37,7 @@ export default function ProtectedRoute({ children, roles = [] }) {
   }, [loading, isAuthenticated, notifId, recipientMismatch, markMatchingAsRead]);
 
   useEffect(() => {
-    if (loading) return;
+    if (loading || suppressAuthPromptRef?.current) return;
     if (!isAuthenticated) {
       openLoginModal({
         redirectTo: `${location.pathname}${location.search}`,

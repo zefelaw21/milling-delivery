@@ -47,7 +47,7 @@ export function LoginFormContent({ onSuccess, onRegisterClick }) {
         );
         const roleMismatch = Boolean(loginNoticeRole && user.role !== loginNoticeRole);
         if (userMismatch || roleMismatch) {
-          logout();
+          logout(true);
           setError(t('wrongNotificationAccountError'));
           return;
         }
@@ -180,10 +180,14 @@ export default function LoginModal() {
             const userMatches = !expectedUserId || String(user._id) === String(expectedUserId);
             if (redirectTarget && roleMatches && userMatches) {
               const cleaned = stripInternalNotifParams(redirectTarget);
-              if (user.role === 'admin' && cleaned.startsWith('/delivery')) {
-                navigate('/admin');
-              } else {
+              if (user.role === 'admin') {
+                navigate(cleaned.startsWith('/admin') ? cleaned : '/admin');
+              } else if (user.role === 'delivery') {
+                navigate(cleaned.startsWith('/delivery') ? cleaned : '/delivery');
+              } else if (!cleaned.startsWith('/admin') && !cleaned.startsWith('/delivery')) {
                 navigate(cleaned || '/');
+              } else {
+                navigate('/');
               }
               return;
             }
