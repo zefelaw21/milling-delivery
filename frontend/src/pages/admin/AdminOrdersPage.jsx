@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Eye, MessageSquare, RotateCcw, Search, Truck, X } from 'lucide-react';
+import { Eye, MessageSquare, RotateCcw, Search, Trash2, Truck, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { useRealtimeRefresh } from '../../context/SocketContext';
@@ -56,6 +56,8 @@ export default function AdminOrdersPage() {
   const [showCancelForm, setShowCancelForm] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [submittingAction, setSubmittingAction] = useState(false);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
 
@@ -157,6 +159,40 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const handleDeleteOrder = async (orderId) => {
+    setError('');
+    setFeedback('');
+    setSubmittingAction(true);
+    try {
+      await api.delete(`/orders/${orderId}`);
+      setOrders((prev) => prev.filter((o) => o._id !== orderId));
+      if (selectedOrder?._id === orderId) setSelectedOrder(null);
+      setConfirmDeleteId(null);
+      setFeedback(t('ordersClearedMsg'));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+
+  const handleClearAllOrders = async () => {
+    setError('');
+    setFeedback('');
+    setSubmittingAction(true);
+    try {
+      await api.delete('/orders/clear-all');
+      setOrders([]);
+      setSelectedOrder(null);
+      setConfirmClearAll(false);
+      setFeedback(t('ordersClearedMsg'));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -164,7 +200,40 @@ export default function AdminOrdersPage() {
           <h1 className="text-2xl font-extrabold text-espresso">{t('orderManagementTitle')}</h1>
           <p className="text-xs text-stone-500">{t('orderManagementSubtitle')}</p>
         </div>
+        {orders.length > 0 && (
+          <button
+            type="button"
+            disabled={submittingAction}
+            onClick={() => setConfirmClearAll((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100"
+          >
+            <Trash2 className="h-3.5 w-3.5" /> {t('clearOrdersBtn')}
+          </button>
+        )}
       </div>
+
+      {confirmClearAll && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs">
+          <span className="font-bold text-red-800">{t('confirmClearDbOrdersTitle')}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmClearAll(false)}
+              className="rounded-full border border-stone-200 bg-white px-3 py-1 text-[11px] font-semibold text-stone-600"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              disabled={submittingAction}
+              onClick={handleClearAllOrders}
+              className="rounded-full bg-red-600 px-3.5 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+            >
+              {t('confirmDeleteBtn')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {feedback && (
         <div className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
@@ -235,14 +304,35 @@ export default function AdminOrdersPage() {
                 <p className="font-extrabold text-espresso tabular-nums">
                   {formatMoney(o.pricingSnapshot?.totalAmount)}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => openOrderModal(o)}
-                  className="btn-secondary mt-1.5 px-3 py-1 text-xs"
-                >
-                  <Eye className="h-3.5 w-3.5" />{' '}
-                  {['Delivered', 'Cancelled'].includes(o.status) ? t('seeBtn') : t('manageBtn')}
-                </button>
+                <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openOrderModal(o)}
+                    className="btn-secondary px-2.5 py-1 text-[11px]"
+                  >
+                    <Eye className="h-3 w-3" />{' '}
+                    {['Delivered', 'Cancelled'].includes(o.status) ? t('seeBtn') : t('manageBtn')}
+                  </button>
+                  {confirmDeleteId === o._id ? (
+                    <button
+                      type="button"
+                      disabled={submittingAction}
+                      onClick={() => handleDeleteOrder(o._id)}
+                      className="rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+                    >
+                      {t('deleteConfirmShort')}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(o._id)}
+                      aria-label={t('removeOrderAria')}
+                      className="rounded-full border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -308,14 +398,35 @@ export default function AdminOrdersPage() {
                   <StatusBadge status={o.status} />
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <button
-                    type="button"
-                    onClick={() => openOrderModal(o)}
-                    className="btn-secondary px-3 py-1.5 text-xs"
-                  >
-                    <Eye className="h-3.5 w-3.5" />{' '}
-                    {['Delivered', 'Cancelled'].includes(o.status) ? t('seeBtn') : t('manageBtn')}
-                  </button>
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openOrderModal(o)}
+                      className="btn-secondary px-2.5 py-1 text-xs"
+                    >
+                      <Eye className="h-3.5 w-3.5" />{' '}
+                      {['Delivered', 'Cancelled'].includes(o.status) ? t('seeBtn') : t('manageBtn')}
+                    </button>
+                    {confirmDeleteId === o._id ? (
+                      <button
+                        type="button"
+                        disabled={submittingAction}
+                        onClick={() => handleDeleteOrder(o._id)}
+                        className="rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+                      >
+                        {t('deleteConfirmShort')}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(o._id)}
+                        aria-label={t('removeOrderAria')}
+                        className="rounded-full border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

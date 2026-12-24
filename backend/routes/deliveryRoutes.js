@@ -7,6 +7,8 @@ const {
   requestCompletionCode,
   updateDeliveryStatus,
   updateDriverLocation,
+  clearDeliveryHistory,
+  hideDeliveryHistoryItem,
 } = require('../controllers/deliveryController');
 const { protect, authorize } = require('../middleware/auth');
 const validateRequest = require('../middleware/validate');
@@ -58,6 +60,16 @@ router.patch(
   ],
   validateRequest,
   updateDriverLocation
+);
+
+router.delete('/clear-history', authorize('delivery', 'admin'), clearDeliveryHistory);
+
+router.delete(
+  '/:id/hide',
+  authorize('delivery', 'admin'),
+  [param('id').isMongoId().withMessage('Invalid delivery ID.')],
+  validateRequest,
+  hideDeliveryHistoryItem
 );
 
 module.exports = router;

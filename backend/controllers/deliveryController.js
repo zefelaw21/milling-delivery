@@ -130,7 +130,7 @@ const assignDelivery = asyncHandler(async (req, res) => {
  */
 const getMyAssignedDeliveries = asyncHandler(async (req, res) => {
   const { scope = 'all' } = req.query;
-  const filter = { deliveryPerson: req.user._id };
+  const filter = { deliveryPerson: req.user._id, hiddenForDriver: { $ne: true } };
 
   if (scope === 'active') {
     filter.status = { $in: ['Assigned for Delivery', 'Out for Delivery'] };
@@ -418,6 +418,42 @@ const updateDriverLocation = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * DELETE /api/v1/deliveries/clear-history
+ * Delivery Personnel: Clears completed/cancelled items from their history view.
+ */
+const clearDeliveryHistory = asyncHandler(async (req, res) => {
+  await Delivery.updateMany(
+    {
+      deliveryPerson: req.user._id,
+      status: { $in: ['Delivered', 'Cancelled'] },
+      hiddenForDriver: { $ne: true },
+    },
+    { $set: { hiddenForDriver: true } }
+  );
+  res.json({ success: true, message: 'Completed delivery history cleared.' });
+});
+
+/**
+ * DELETE /api/v1/deliveries/:id/hide
+ * Delivery Personnel: Hides one completed/cancelled item from their history view.
+ */
+const hideDeliveryHistoryItem = asyncHandler(async (req, res) => {
+  const delivery = await Delivery.findOne({
+    _id: req.params.id,
+    deliveryPerson: req.user._id,
+  });
+  if (!delivery) {
+    throw new ApiError(404, 'Delivery record not found.');
+  }
+  if (!['Delivered', 'Cancelled'].includes(delivery.status)) {
+    throw new ApiError(400, 'Active deliveries cannot be cleared from history.');
+  }
+  delivery.hiddenForDriver = true;
+  await delivery.save();
+  res.json({ success: true, message: 'Delivery removed from history.' });
+});
+
 module.exports = {
   assignDelivery,
   getMyAssignedDeliveries,
@@ -425,4 +461,6 @@ module.exports = {
   requestCompletionCode,
   updateDeliveryStatus,
   updateDriverLocation,
+  clearDeliveryHistory,
+  hideDeliveryHistoryItem,
 };

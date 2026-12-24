@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { FileText, RotateCcw } from 'lucide-react';
+import { FileText, RotateCcw, Trash2 } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { useRealtimeRefresh } from '../../context/SocketContext';
@@ -18,6 +18,9 @@ export default function AdminPaymentsPage() {
   const [payments, setPayments] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [receiptData, setReceiptData] = useState(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [clearingBusy, setClearingBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -47,6 +50,38 @@ export default function AdminPaymentsPage() {
     }
   };
 
+  const handleDeletePayment = async (paymentId) => {
+    setError('');
+    setMessage('');
+    setClearingBusy(true);
+    try {
+      await api.delete(`/payments/${paymentId}`);
+      setPayments((prev) => prev.filter((p) => p._id !== paymentId));
+      setConfirmDeleteId(null);
+      setMessage(t('paymentsClearedMsg'));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setClearingBusy(false);
+    }
+  };
+
+  const handleClearAllPayments = async () => {
+    setError('');
+    setMessage('');
+    setClearingBusy(true);
+    try {
+      await api.delete('/payments/clear-all');
+      setPayments([]);
+      setConfirmClearAll(false);
+      setMessage(t('paymentsClearedMsg'));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setClearingBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -54,18 +89,53 @@ export default function AdminPaymentsPage() {
           <h1 className="text-2xl font-extrabold text-espresso">{t('paymentTransactionsTitle')}</h1>
           <p className="text-xs text-stone-500">{t('paymentTransactionsSubtitle')}</p>
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="input-field w-auto py-2 text-xs"
-        >
-          <option value="all">{t('allStatuses')}</option>
-          <option value="success">{tGroup('paymentStatusLabels', 'success')}</option>
-          <option value="pending">{tGroup('paymentStatusLabels', 'pending')}</option>
-          <option value="failed">{tGroup('paymentStatusLabels', 'failed')}</option>
-          <option value="refunded">{tGroup('paymentStatusLabels', 'refunded')}</option>
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="input-field w-auto py-2 text-xs"
+          >
+            <option value="all">{t('allStatuses')}</option>
+            <option value="success">{tGroup('paymentStatusLabels', 'success')}</option>
+            <option value="pending">{tGroup('paymentStatusLabels', 'pending')}</option>
+            <option value="failed">{tGroup('paymentStatusLabels', 'failed')}</option>
+            <option value="refunded">{tGroup('paymentStatusLabels', 'refunded')}</option>
+          </select>
+          {payments.length > 0 && (
+            <button
+              type="button"
+              disabled={clearingBusy}
+              onClick={() => setConfirmClearAll((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100"
+            >
+              <Trash2 className="h-3.5 w-3.5" /> {t('clearOrdersBtn')}
+            </button>
+          )}
+        </div>
       </div>
+
+      {confirmClearAll && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs">
+          <span className="font-bold text-red-800">{t('confirmClearDbPaymentsTitle')}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmClearAll(false)}
+              className="rounded-full border border-stone-200 bg-white px-3 py-1 text-[11px] font-semibold text-stone-600"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              disabled={clearingBusy}
+              onClick={handleClearAllPayments}
+              className="rounded-full bg-red-600 px-3.5 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+            >
+              {t('confirmDeleteBtn')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {message && <div className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">{message}</div>}
       {error && <div className="rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">{error}</div>}
@@ -97,7 +167,7 @@ export default function AdminPaymentsPage() {
               <span className="font-extrabold text-espresso tabular-nums">
                 {formatMoney(p.amount)} ({p.provider?.toUpperCase()})
               </span>
-              <div className="inline-flex gap-2">
+              <div className="inline-flex items-center gap-1.5">
                 {['success', 'refunded'].includes(p.status) && p.order?._id && (
                   <button
                     type="button"
@@ -117,6 +187,25 @@ export default function AdminPaymentsPage() {
                     className="btn-secondary px-2.5 py-1 text-[11px] text-red-700"
                   >
                     <RotateCcw className="h-3 w-3" /> {t('refundBtn')}
+                  </button>
+                )}
+                {confirmDeleteId === p._id ? (
+                  <button
+                    type="button"
+                    disabled={clearingBusy}
+                    onClick={() => handleDeletePayment(p._id)}
+                    className="rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+                  >
+                    {t('deleteConfirmShort')}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteId(p._id)}
+                    aria-label={t('removeOrderAria')}
+                    className="rounded-full border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                  >
+                    <Trash2 className="h-3 w-3" />
                   </button>
                 )}
               </div>
@@ -160,7 +249,7 @@ export default function AdminPaymentsPage() {
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <div className="inline-flex gap-2">
+                  <div className="inline-flex items-center gap-1.5">
                     {['success', 'refunded'].includes(p.status) && p.order?._id && (
                       <button
                         type="button"
@@ -180,6 +269,25 @@ export default function AdminPaymentsPage() {
                         className="btn-secondary px-2.5 py-1 text-[11px] text-red-700"
                       >
                         <RotateCcw className="h-3 w-3" /> {t('refundBtn')}
+                      </button>
+                    )}
+                    {confirmDeleteId === p._id ? (
+                      <button
+                        type="button"
+                        disabled={clearingBusy}
+                        onClick={() => handleDeletePayment(p._id)}
+                        className="rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+                      >
+                        {t('deleteConfirmShort')}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(p._id)}
+                        aria-label={t('removeOrderAria')}
+                        className="rounded-full border border-red-200 bg-red-50 p-1.5 text-red-600 hover:bg-red-100"
+                      >
+                        <Trash2 className="h-3 w-3" />
                       </button>
                     )}
                   </div>

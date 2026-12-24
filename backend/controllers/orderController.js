@@ -238,6 +238,7 @@ const listOrders = asyncHandler(async (req, res) => {
   const filter = {};
   if (req.user.role === 'customer') {
     filter.customer = req.user._id;
+    filter.hiddenForCustomer = { $ne: true };
   } else if (req.user.role === 'delivery') {
     filter.assignedDeliveryPerson = req.user._id;
   }
@@ -733,6 +734,155 @@ const reactivateOrder = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * DELETE /api/v1/orders/:id
+ * Customer: hides an order from their My Orders view (releasing unpaid reserved stock if any).
+ * Admin: permanently deletes the order, order items, and delivery record from the database.
+ */
+const deleteOrder = asyncHandler(async (req, res) => {
+  const order = await Order.findById(req.params.id).populate('items');
+  if (!order) {
+    throw new ApiError(404, 'Order not found.');
+  }
+
+  if (req.user.role !== 'admin' && order.customer.toString() !== req.user._id.toString()) {
+    throw new ApiError(403, 'Not authorized to clear this order.');
+  }
+
+  if (order.status === 'Awaiting Payment' && order.inventoryState === 'reserved') {
+    await releaseReservedStockForOrder({
+      items: (order.items || []).map((it) => ({
+        ingredientId: it.ingredient,
+        quantityKg: it.quantityKg,
+      })),
+      orderId: order._id,
+      performedBy: req.user._id,
+      reason: req.user.role === 'admin' ? 'Order deleted by admin' : 'Cleared by customer',
+    }).catch(() => {});
+    order.inventoryState = 'released';
+    if (order.paymentStatus === 'pending') {
+      order.paymentStatus = 'cancelled';
+    }
+    order.status = 'Cancelled';
+    order.cancelledAt = new Date();
+  }
+
+  if (req.user.role === 'admin') {
+    await Promise.all([
+      OrderItem.deleteMany({ order: order._id }),
+      Delivery.deleteMany({ order: order._id }),
+      Order.deleteOne({ _id: order._id }),
+    ]);
+    emitRealtimeEvent(
+      'order:updated',
+      { orderId: order._id, deleted: true },
+      { roles: ['admin'], userIds: [order.customer, order.assignedDeliveryPerson] }
+    );
+    emitRealtimeEvent(
+      'delivery:updated',
+      { orderId: order._id, deleted: true },
+      { roles: ['admin'], userIds: [order.assignedDeliveryPerson] }
+    );
+    emitRealtimeEvent('inventory:updated', { orderId: order._id }, { roles: ['admin'] });
+    return res.json({
+      success: true,
+      message: 'Order permanently deleted from database.',
+    });
+  }
+
+  order.hiddenForCustomer = true;
+  await order.save();
+  emitRealtimeEvent('order:updated', { orderId: order._id }, { roles: ['admin'], userIds: [req.user._id] });
+
+  return res.json({
+    success: true,
+    message: 'Order cleared from your list.',
+  });
+});
+
+/**
+ * DELETE /api/v1/orders/clear-all
+ * Customer: clears all orders from their My Orders view (releasing unpaid reservations).
+ * Admin: permanently deletes ALL orders, order items, and delivery records from the database.
+ */
+const clearAllOrders = asyncHandler(async (req, res) => {
+  if (req.user.role === 'admin') {
+    const unpaidReserved = await Order.find({
+      status: 'Awaiting Payment',
+      inventoryState: 'reserved',
+    }).populate('items');
+
+    for (const order of unpaidReserved) {
+      await releaseReservedStockForOrder({
+        items: (order.items || []).map((it) => ({
+          ingredientId: it.ingredient,
+          quantityKg: it.quantityKg,
+        })),
+        orderId: order._id,
+        performedBy: req.user._id,
+        reason: 'All orders cleared by admin',
+      }).catch(() => {});
+    }
+
+    const [delOrders] = await Promise.all([
+      Order.deleteMany({}),
+      OrderItem.deleteMany({}),
+      Delivery.deleteMany({}),
+    ]);
+
+    const io = getSocketServer();
+    if (io) {
+      io.emit('order:updated', { clearedAll: true });
+      io.emit('delivery:updated', { clearedAll: true });
+      io.to('role:admin').emit('inventory:updated', { clearedAll: true });
+    }
+
+    return res.json({
+      success: true,
+      message: 'All orders cleared from database.',
+      data: { deletedCount: delOrders.deletedCount || 0 },
+    });
+  }
+
+  const myUnpaid = await Order.find({
+    customer: req.user._id,
+    hiddenForCustomer: { $ne: true },
+    status: 'Awaiting Payment',
+    inventoryState: 'reserved',
+  }).populate('items');
+
+  for (const order of myUnpaid) {
+    await releaseReservedStockForOrder({
+      items: (order.items || []).map((it) => ({
+        ingredientId: it.ingredient,
+        quantityKg: it.quantityKg,
+      })),
+      orderId: order._id,
+      performedBy: req.user._id,
+      reason: 'Cleared by customer',
+    }).catch(() => {});
+    order.inventoryState = 'released';
+    order.paymentStatus = 'cancelled';
+    order.status = 'Cancelled';
+    order.cancelledAt = new Date();
+    order.hiddenForCustomer = true;
+    await order.save();
+  }
+
+  await Order.updateMany(
+    { customer: req.user._id, hiddenForCustomer: { $ne: true } },
+    { $set: { hiddenForCustomer: true } }
+  );
+
+  emitRealtimeEvent('order:updated', { clearedByCustomer: true }, { roles: ['admin'], userIds: [req.user._id] });
+  emitRealtimeEvent('inventory:updated', {}, { roles: ['admin'] });
+
+  return res.json({
+    success: true,
+    message: 'All orders cleared from your list.',
+  });
+});
+
 module.exports = {
   previewOrderQuote,
   createOrder,
@@ -742,4 +892,6 @@ module.exports = {
   cancelOrder,
   submitOrderAppeal,
   reactivateOrder,
+  deleteOrder,
+  clearAllOrders,
 };

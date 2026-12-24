@@ -9,6 +9,8 @@ const {
   cancelOrder,
   submitOrderAppeal,
   reactivateOrder,
+  deleteOrder,
+  clearAllOrders,
 } = require('../controllers/orderController');
 const { protect, authorize } = require('../middleware/auth');
 const validateRequest = require('../middleware/validate');
@@ -49,6 +51,7 @@ router.post(
 );
 
 router.get('/', listOrders);
+router.delete('/clear-all', authorize('customer', 'admin'), clearAllOrders);
 
 router.get(
   '/:id',
@@ -94,6 +97,14 @@ router.post(
   [param('id').isMongoId().withMessage('Invalid order ID.')],
   validateRequest,
   reactivateOrder
+);
+
+router.delete(
+  '/:id',
+  authorize('customer', 'admin'),
+  [param('id').isMongoId().withMessage('Invalid order ID.')],
+  validateRequest,
+  deleteOrder
 );
 
 module.exports = router;

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { CheckCircle2, KeyRound, MapPin, Navigation, Phone, Package, RefreshCw, Loader2, User } from 'lucide-react';
+import { CheckCircle2, KeyRound, MapPin, Navigation, Phone, Package, RefreshCw, Loader2, Trash2, User, X } from 'lucide-react';
 import api from '../../services/api';
 import { useRealtimeRefresh } from '../../context/SocketContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -25,6 +25,7 @@ export default function DeliveryDashboardPage() {
   const [recipientInputs, setRecipientInputs] = useState({});
   const [awaitingCode, setAwaitingCode] = useState({});
   const [submittingId, setSubmittingId] = useState(null);
+  const [confirmClearHistory, setConfirmClearHistory] = useState(false);
 
   const loadDeliveries = useCallback(
     async ({ silent = false } = {}) => {
@@ -109,6 +110,25 @@ export default function DeliveryDashboardPage() {
     }
   };
 
+  const handleClearSingleHistory = async (deliveryId) => {
+    try {
+      await api.delete(`/deliveries/${deliveryId}/hide`);
+      setDeliveries((prev) => prev.filter((item) => item._id !== deliveryId));
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleClearAllHistory = async () => {
+    try {
+      await api.delete('/deliveries/clear-history');
+      setDeliveries([]);
+      setConfirmClearHistory(false);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   return (
     <div className="space-y-4 sm:space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -127,24 +147,61 @@ export default function DeliveryDashboardPage() {
           </div>
         </div>
 
-        <div className="grid w-full grid-cols-2 gap-1 rounded-full border border-stone-200 bg-white p-1 shadow-sm sm:inline-flex sm:w-auto">
-          {[
-            { id: 'active', label: t('activeQueueTab') },
-            { id: 'history', label: t('completedHistoryTab') },
-          ].map((tab) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-1 rounded-full border border-stone-200 bg-white p-1 shadow-sm sm:inline-flex sm:w-auto">
+            {[
+              { id: 'active', label: t('activeQueueTab') },
+              { id: 'history', label: t('completedHistoryTab') },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setScope(tab.id);
+                  setConfirmClearHistory(false);
+                }}
+                className={`rounded-full px-3 py-1.5 text-center text-xs font-bold transition ${
+                  scope === tab.id ? 'bg-espresso text-white shadow-sm' : 'text-stone-600 hover:bg-stone-50'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {scope === 'history' && deliveries.length > 0 && (
             <button
-              key={tab.id}
               type="button"
-              onClick={() => setScope(tab.id)}
-              className={`rounded-full px-3 py-1.5 text-center text-xs font-bold transition ${
-                scope === tab.id ? 'bg-espresso text-white shadow-sm' : 'text-stone-600 hover:bg-stone-50'
-              }`}
+              onClick={() => setConfirmClearHistory((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-bold text-red-700 hover:bg-red-100"
             >
-              {tab.label}
+              <Trash2 className="h-3.5 w-3.5" /> {t('clearHistoryBtn')}
             </button>
-          ))}
+          )}
         </div>
       </div>
+
+      {confirmClearHistory && scope === 'history' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs">
+          <span className="font-bold text-red-800">{t('confirmClearOrdersTitle')}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmClearHistory(false)}
+              className="rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-600"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              onClick={handleClearAllHistory}
+              className="rounded-full bg-red-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+            >
+              {t('confirmDeleteBtn')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {message && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
@@ -191,11 +248,21 @@ export default function DeliveryDashboardPage() {
                       </span>
                       <StatusBadge status={d.status} />
                     </div>
-                    <span className="text-[11px] font-semibold text-stone-500 tabular-nums sm:text-xs">
-                      {d.deliveredAt
-                        ? new Date(d.deliveredAt).toLocaleString()
-                        : new Date(d.updatedAt).toLocaleString()}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-semibold text-stone-500 tabular-nums sm:text-xs">
+                        {d.deliveredAt
+                          ? new Date(d.deliveredAt).toLocaleString()
+                          : new Date(d.updatedAt).toLocaleString()}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleClearSingleHistory(d._id)}
+                        aria-label={t('removeOrderAria')}
+                        className="flex h-6 w-6 items-center justify-center rounded-full text-stone-400 transition hover:bg-red-50 hover:text-red-600"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">

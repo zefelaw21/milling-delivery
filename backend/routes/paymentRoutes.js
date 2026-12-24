@@ -9,6 +9,8 @@ const {
   listPayments,
   getOrderReceipt,
   refundPayment,
+  deletePayment,
+  clearAllPayments,
 } = require('../controllers/paymentController');
 const { protect, authorize } = require('../middleware/auth');
 const validateRequest = require('../middleware/validate');
@@ -23,6 +25,14 @@ router.post('/webhook/telebirr', telebirrWebhook);
 router.use(protect);
 
 router.get('/', authorize('admin'), listPayments);
+router.delete('/clear-all', authorize('admin'), clearAllPayments);
+router.delete(
+  '/:id',
+  authorize('admin'),
+  [param('id').isMongoId().withMessage('Invalid payment ID.')],
+  validateRequest,
+  deletePayment
+);
 
 router.post(
   '/initiate',

@@ -7,6 +7,7 @@ const {
   failOrCancelPayment,
   refundOrderPayment,
 } = require('../services/paymentService');
+const { emitRealtimeEvent } = require('../services/notificationService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { parsePagination } = require('../utils/pagination');
@@ -305,6 +306,36 @@ const refundPayment = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * DELETE /api/v1/payments/:id
+ * Admin: Deletes a single payment transaction from the database.
+ */
+const deletePayment = asyncHandler(async (req, res) => {
+  const deleted = await Payment.findByIdAndDelete(req.params.id);
+  if (!deleted) {
+    throw new ApiError(404, 'Payment record not found.');
+  }
+  emitRealtimeEvent('payment:updated', { paymentId: deleted._id, deleted: true }, { roles: ['admin'] });
+  res.json({
+    success: true,
+    message: 'Payment record deleted.',
+  });
+});
+
+/**
+ * DELETE /api/v1/payments/clear-all
+ * Admin: Deletes ALL payment records from the database.
+ */
+const clearAllPayments = asyncHandler(async (_req, res) => {
+  const result = await Payment.deleteMany({});
+  emitRealtimeEvent('payment:updated', { clearedAll: true }, { roles: ['admin'] });
+  res.json({
+    success: true,
+    message: 'All payment records cleared from database.',
+    data: { deletedCount: result.deletedCount || 0 },
+  });
+});
+
 module.exports = {
   initiatePayment,
   verifyPayment,
@@ -314,4 +345,6 @@ module.exports = {
   listPayments,
   getOrderReceipt,
   refundPayment,
+  deletePayment,
+  clearAllPayments,
 };

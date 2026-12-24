@@ -177,6 +177,7 @@ const orderSchema = new mongoose.Schema(
     previousStatus: { type: String, trim: true, default: '' },
     customerAppealMessage: { type: String, trim: true, maxlength: 1000, default: '' },
     customerAppealAt: { type: Date, default: null },
+    hiddenForCustomer: { type: Boolean, default: false, index: true },
   },
   {
     timestamps: true,

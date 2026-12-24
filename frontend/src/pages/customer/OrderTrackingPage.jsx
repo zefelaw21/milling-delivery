@@ -106,7 +106,7 @@ export default function OrderTrackingPage() {
           </Link>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="whitespace-nowrap text-xs font-extrabold text-espresso tabular-nums sm:text-lg">
+              <h1 className="whitespace-nowrap text-xs font-extrabold text-espresso tabular-nums sm:text-xl">
                 {order.orderNumber}
               </h1>
               <StatusBadge status={order.status} />
@@ -158,10 +158,10 @@ export default function OrderTrackingPage() {
       )}
 
       {/* Real-time 10-Stage Progress Tracker */}
-      <section className={`surface-card ${order.status === 'Cancelled' ? 'p-3 sm:p-4' : 'p-4 sm:p-6'}`}>
+      <section className={`surface-card ${order.status === 'Cancelled' ? 'p-3 sm:p-6' : 'p-4 sm:p-6'}`}>
         <h2
           className={`font-extrabold uppercase tracking-wider text-stone-500 ${
-            order.status === 'Cancelled' ? 'mb-2 text-[10px]' : 'mb-4 text-xs sm:text-sm'
+            order.status === 'Cancelled' ? 'mb-2 text-[10px] sm:mb-4 sm:text-sm' : 'mb-4 text-xs sm:text-sm'
           }`}
         >
           {t('liveMillingDeliveryProgress')}
@@ -169,61 +169,63 @@ export default function OrderTrackingPage() {
         <OrderProgressTracker status={order.status} />
       </section>
 
-      {/* Compact Cancellation Reason & Customer Reply Box */}
+      {/* Cancellation Reason & Customer Reply Box (compact on mobile, full on desktop) */}
       {order.status === 'Cancelled' && (
-        <section className="surface-card space-y-2.5 border-red-200 p-3 sm:p-4">
+        <section className="surface-card space-y-2.5 border-red-200 p-3 sm:space-y-4 sm:p-6">
           {order.cancellationReason && (
-            <div className="flex flex-wrap items-baseline gap-1.5 rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-[11px]">
-              <span className="font-bold text-red-800">{t('cancellationReasonLabel')}:</span>
-              <span className="text-espresso">{order.cancellationReason}</span>
+            <div className="flex flex-wrap items-baseline gap-1.5 rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-[11px] sm:block sm:rounded-2xl sm:p-3.5 sm:text-xs">
+              <p className="font-bold text-red-800">{t('cancellationReasonLabel')}:</p>
+              <p className="text-espresso sm:mt-1">{order.cancellationReason}</p>
             </div>
           )}
 
           {order.customerAppealMessage && (
-            <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-[11px]">
+            <div className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2 text-[11px] sm:rounded-2xl sm:p-3.5 sm:text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1 font-bold text-sky-900">
-                  <MessageSquare className="h-3 w-3" /> {t('yourReplyLabel')}
-                </span>
+                <p className="flex items-center gap-1 font-bold text-sky-900 sm:gap-1.5">
+                  <MessageSquare className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> {t('yourReplyLabel')}
+                </p>
                 <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
                   {t('sentToAdminBadge')}
                 </span>
               </div>
-              <p className="mt-0.5 text-espresso">{order.customerAppealMessage}</p>
+              <p className="mt-0.5 text-espresso sm:mt-1">{order.customerAppealMessage}</p>
             </div>
           )}
 
-          <form onSubmit={handleSubmitAppeal} className="space-y-2">
-            <label className="block text-[11px] font-extrabold text-espresso">
+          <form onSubmit={handleSubmitAppeal} className="space-y-2 sm:space-y-2.5">
+            <label className="block text-[11px] font-extrabold text-espresso sm:text-xs">
               {t('replyToAdminTitle')}
             </label>
             {appealNotice && (
-              <div className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700">
+              <div className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 sm:rounded-xl sm:p-2.5 sm:text-xs">
                 {appealNotice}
               </div>
             )}
             {appealError && (
-              <div className="rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-700">
+              <div className="rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 sm:rounded-xl sm:p-2.5 sm:text-xs">
                 {appealError}
               </div>
             )}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <input
-                type="text"
+            <div className="flex flex-col gap-2">
+              <textarea
+                rows={1}
                 required
                 minLength={2}
                 value={appealText}
                 onChange={(e) => setAppealText(e.target.value)}
                 placeholder={t('replyToAdminPlaceholder')}
-                className="input-field flex-1 py-1.5 text-xs"
+                className="input-field py-1.5 text-xs sm:min-h-[68px] sm:py-2.5 sm:text-sm"
               />
-              <button
-                type="submit"
-                disabled={sendingAppeal || !appealText.trim()}
-                className="btn-primary shrink-0 justify-center px-3 py-1.5 text-[11px]"
-              >
-                <Send className="h-3 w-3" /> {t('sendReplyBtn')}
-              </button>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={sendingAppeal || !appealText.trim()}
+                  className="btn-primary w-full justify-center px-3 py-1.5 text-[11px] sm:w-auto sm:px-5 sm:py-2.5 sm:text-xs"
+                >
+                  <Send className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> {t('sendReplyBtn')}
+                </button>
+              </div>
             </div>
           </form>
         </section>

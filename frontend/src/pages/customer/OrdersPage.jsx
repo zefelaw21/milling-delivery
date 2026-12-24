@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, FileText, Package } from 'lucide-react';
+import { ArrowRight, FileText, Package, Trash2, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { useRealtimeRefresh } from '../../context/SocketContext';
@@ -21,6 +21,8 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [receiptData, setReceiptData] = useState(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [clearingBusy, setClearingBusy] = useState(false);
 
   const loadOrders = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
@@ -50,17 +52,73 @@ export default function OrdersPage() {
     }
   };
 
+  const handleClearSingleOrder = async (orderId) => {
+    setClearingBusy(true);
+    try {
+      await api.delete(`/orders/${orderId}`);
+      setOrders((prev) => prev.filter((o) => o._id !== orderId));
+    } finally {
+      setClearingBusy(false);
+    }
+  };
+
+  const handleClearAllOrders = async () => {
+    setClearingBusy(true);
+    try {
+      await api.delete('/orders/clear-all');
+      setOrders([]);
+      setConfirmClearAll(false);
+    } finally {
+      setClearingBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-extrabold text-espresso sm:text-2xl">{t('navOrders')}</h1>
-        <Link
-          to="/builder"
-          className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-espresso px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-wheat-700"
-        >
-          {t('newCustomOrder')}
-        </Link>
+        <div className="flex items-center gap-1.5">
+          {orders.length > 0 && (
+            <button
+              type="button"
+              disabled={clearingBusy}
+              onClick={() => setConfirmClearAll((v) => !v)}
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700 transition hover:bg-red-100"
+            >
+              <Trash2 className="h-3 w-3" /> {t('clearOrdersBtn')}
+            </button>
+          )}
+          <Link
+            to="/builder"
+            className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-espresso px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-wheat-700"
+          >
+            {t('newCustomOrder')}
+          </Link>
+        </div>
       </div>
+
+      {confirmClearAll && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs">
+          <span className="font-bold text-red-800">{t('confirmClearOrdersTitle')}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmClearAll(false)}
+              className="rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-600"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              disabled={clearingBusy}
+              onClick={handleClearAllOrders}
+              className="rounded-full bg-red-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-red-700"
+            >
+              {t('confirmDeleteBtn')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <div className="space-y-3">
@@ -90,9 +148,20 @@ export default function OrdersPage() {
                   </span>
                   <StatusBadge status={order.status} />
                 </div>
-                <span className="shrink-0 text-xs font-extrabold text-espresso tabular-nums sm:text-sm">
-                  {formatMoney(order.pricingSnapshot?.totalAmount)}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="shrink-0 text-xs font-extrabold text-espresso tabular-nums sm:text-sm">
+                    {formatMoney(order.pricingSnapshot?.totalAmount)}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={clearingBusy}
+                    onClick={() => handleClearSingleOrder(order._id)}
+                    aria-label={t('removeOrderAria')}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-stone-400 transition hover:bg-red-50 hover:text-red-600"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
 
               <p className="mt-1.5 text-xs font-semibold text-stone-700">
