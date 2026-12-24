@@ -18,7 +18,6 @@ import OrdersPage from './pages/customer/OrdersPage';
 import OrderTrackingPage from './pages/customer/OrderTrackingPage';
 import ProfilePage from './pages/customer/ProfilePage';
 
-import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -47,7 +46,7 @@ export default function App() {
                 <Route element={<CustomerLayout />}>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/builder" element={<MillBuilderPage />} />
-                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/login" element={<Navigate to="/" replace />} />
                   <Route path="/register" element={<RegisterPage />} />
 
                   <Route
