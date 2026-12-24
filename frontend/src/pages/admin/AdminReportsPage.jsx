@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   Bar,
   BarChart,
@@ -12,18 +12,34 @@ import {
 } from 'recharts';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
+
+const REPORT_REALTIME_EVENTS = [
+  'order:updated',
+  'order:status_updated',
+  'payment:updated',
+  'delivery:updated',
+];
 
 export default function AdminReportsPage() {
   const { t, tGroup, tStatus, formatMoney } = useLanguage();
   const [period, setPeriod] = useState('daily');
   const [data, setData] = useState(null);
 
-  useEffect(() => {
-    api
-      .get(`/analytics/reports?period=${period}`)
-      .then((res) => setData(res.data.data))
-      .catch(() => {});
+  const loadReports = useCallback(async () => {
+    try {
+      const res = await api.get(`/analytics/reports?period=${period}`);
+      setData(res.data.data);
+    } catch {
+      // Ignore silent background refresh failure
+    }
   }, [period]);
+
+  useEffect(() => {
+    loadReports();
+  }, [loadReports]);
+
+  useRealtimeRefresh(REPORT_REALTIME_EVENTS, loadReports);
 
   if (!data) return <div className="h-64 animate-pulse rounded-2xl bg-stone-200/70" />;
 

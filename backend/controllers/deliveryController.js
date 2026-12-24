@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { Order, Delivery, User } = require('../models');
 const { getActivePricing } = require('../services/pricingService');
-const { createNotification, getSocketServer } = require('../services/notificationService');
+const { createNotification, getSocketServer, emitRealtimeEvent } = require('../services/notificationService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { parsePagination } = require('../utils/pagination');
@@ -69,19 +69,30 @@ const assignDelivery = asyncHandler(async (req, res) => {
   });
   await order.save();
 
-  const io = getSocketServer();
-  if (io) {
-    io.to(`order:${order._id}`).emit('order:status_updated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-    });
-    io.to(`user:${driver._id}`).emit('delivery:assigned', {
-      deliveryId: delivery._id,
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-    });
-  }
+  const assignPayload = {
+    deliveryId: delivery._id,
+    orderId: order._id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+  };
+  emitRealtimeEvent('order:status_updated', assignPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, driver._id],
+  });
+  emitRealtimeEvent('order:updated', assignPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, driver._id],
+  });
+  emitRealtimeEvent('delivery:assigned', assignPayload, {
+    roles: ['admin'],
+    userIds: [driver._id],
+  });
+  emitRealtimeEvent('delivery:updated', assignPayload, {
+    roles: ['admin'],
+    userIds: [driver._id],
+  });
 
   await Promise.all([
     createNotification({
@@ -202,19 +213,16 @@ const requestCompletionCode = asyncHandler(async (req, res) => {
   delivery.verificationAttempts = 0;
   await delivery.save();
 
-  const io = getSocketServer();
-  if (io) {
-    io.to(`order:${order._id}`).emit('delivery:code_generated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      code,
-    });
-    io.to(`user:${order.customer}`).emit('delivery:code_generated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      code,
-    });
-  }
+  const codePayload = {
+    orderId: order._id,
+    orderNumber: order.orderNumber,
+    code,
+  };
+  emitRealtimeEvent('delivery:code_generated', codePayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, delivery.deliveryPerson],
+  });
 
   await createNotification({
     recipient: order.customer,
@@ -321,19 +329,26 @@ const updateDeliveryStatus = asyncHandler(async (req, res) => {
   });
   await order.save();
 
-  const io = getSocketServer();
-  if (io) {
-    io.to(`order:${order._id}`).emit('order:status_updated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-    });
-    io.to(`user:${order.customer}`).emit('order:status_updated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-    });
-  }
+  const statusPayload = {
+    orderId: order._id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    deliveryId: delivery._id,
+  };
+  emitRealtimeEvent('order:status_updated', statusPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, delivery.deliveryPerson],
+  });
+  emitRealtimeEvent('order:updated', statusPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, delivery.deliveryPerson],
+  });
+  emitRealtimeEvent('delivery:updated', statusPayload, {
+    roles: ['admin'],
+    userIds: [delivery.deliveryPerson],
+  });
 
   const isDelivered = status === 'Delivered';
   await createNotification({

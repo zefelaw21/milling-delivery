@@ -12,6 +12,22 @@ const setSocketServer = (io) => {
 const getSocketServer = () => socketServer;
 
 /**
+ * Broadcasts a real-time Socket.IO event to roles, specific users, and/or an order room.
+ */
+const emitRealtimeEvent = (event, payload = {}, { roles = [], userIds = [], orderId = null } = {}) => {
+  if (!socketServer || !event) return;
+  for (const role of roles) {
+    if (role) socketServer.to(`role:${role}`).emit(event, payload);
+  }
+  for (const uid of userIds) {
+    if (uid) socketServer.to(`user:${uid.toString()}`).emit(event, payload);
+  }
+  if (orderId) {
+    socketServer.to(`order:${orderId.toString()}`).emit(event, payload);
+  }
+};
+
+/**
  * Sends a notification to a specific user and pushes over Socket.IO if connected.
  */
 const createNotification = async ({
@@ -99,6 +115,7 @@ const notifyAdminsLowStock = async (ingredient) => {
 module.exports = {
   setSocketServer,
   getSocketServer,
+  emitRealtimeEvent,
   createNotification,
   notifyAllAdmins,
   notifyAdminsLowStock,

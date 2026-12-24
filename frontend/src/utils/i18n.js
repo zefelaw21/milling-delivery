@@ -502,6 +502,7 @@ export const translations = {
     // Delivery / Driver Layout & Dashboard
     deliveryConsoleTitle: 'Delivery Console',
     assignedDeliveriesTitle: 'Assigned Deliveries',
+    liveWord: 'Live',
     assignedDeliveriesSubtitle:
       'Navigate to customers via Google Maps and verify the customer code on handover',
     activeQueueTab: 'Active Queue',
@@ -1090,6 +1091,7 @@ export const translations = {
     // Delivery / Driver Layout & Dashboard
     deliveryConsoleTitle: 'የአድራሽ ማዕከል',
     assignedDeliveriesTitle: 'የተመደቡ ትዕዛዞች',
+    liveWord: 'ቀጥታ',
     assignedDeliveriesSubtitle:
       'በGoogle Maps ወደ ደንበኞች ይሂዱ እና ሲያስረክቡ የደንበኛውን ኮድ ያረጋግጡ',
     activeQueueTab: 'ንቁ ወረፋ',

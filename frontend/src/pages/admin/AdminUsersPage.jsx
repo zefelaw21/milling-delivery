@@ -3,6 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { KeyRound, UserPlus, Power, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
+
+const USERS_REALTIME_EVENTS = ['user:updated', 'delivery:updated', 'order:created'];
 
 export default function AdminUsersPage() {
   const { t, tGroup } = useLanguage();
@@ -42,6 +45,8 @@ export default function AdminUsersPage() {
   useEffect(() => {
     loadUsers();
   }, [loadUsers]);
+
+  useRealtimeRefresh(USERS_REALTIME_EVENTS, loadUsers);
 
   const handleCreateDriver = async (e) => {
     e.preventDefault();

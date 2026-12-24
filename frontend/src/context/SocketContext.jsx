@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import api from '../services/api';
@@ -47,12 +47,16 @@ export function SocketProvider({ children }) {
       setUnreadCount((c) => c + 1);
     });
 
+    client.on('connect', () => {
+      fetchNotifications();
+    });
+
     setSocket(client);
 
     return () => {
       client.disconnect();
     };
-  }, [token, isAuthenticated]);
+  }, [token, isAuthenticated, fetchNotifications]);
 
   const markAsRead = async (id) => {
     await api.patch(`/notifications/${id}/read`);
@@ -85,3 +89,64 @@ export function SocketProvider({ children }) {
 }
 
 export const useSocket = () => useContext(SocketContext);
+
+/**
+ * Subscribes a page/component to real-time Socket.IO events (with debounce,
+ * reconnect sync, tab-focus sync, and a silent fallback poll).
+ */
+export function useRealtimeRefresh(events = [], onRefresh, options = {}) {
+  const { socket } = useSocket() || {};
+  const { enabled = true, debounceMs = 150, fallbackPollMs = 20000 } = options;
+  const refreshRef = useRef(onRefresh);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    refreshRef.current = onRefresh;
+  }, [onRefresh]);
+
+  const scheduleRefresh = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      refreshRef.current?.();
+    }, debounceMs);
+  }, [debounceMs]);
+
+  const eventKey = events.join('|');
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        scheduleRefresh();
+      }
+    };
+    window.addEventListener('focus', scheduleRefresh);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    let pollId;
+    if (fallbackPollMs > 0) {
+      pollId = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          refreshRef.current?.();
+        }
+      }, fallbackPollMs);
+    }
+
+    if (socket) {
+      socket.on('connect', scheduleRefresh);
+      events.forEach((evt) => socket.on(evt, scheduleRefresh));
+    }
+
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      window.removeEventListener('focus', scheduleRefresh);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (pollId) clearInterval(pollId);
+      if (socket) {
+        socket.off('connect', scheduleRefresh);
+        events.forEach((evt) => socket.off(evt, scheduleRefresh));
+      }
+    };
+  }, [socket, enabled, scheduleRefresh, fallbackPollMs, eventKey]);
+}

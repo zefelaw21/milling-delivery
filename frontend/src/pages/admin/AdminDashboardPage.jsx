@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -25,7 +25,21 @@ import {
 } from 'recharts';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import StatusBadge from '../../components/StatusBadge';
+
+const DASHBOARD_EVENTS = [
+  'order:created',
+  'order:updated',
+  'order:status_updated',
+  'payment:updated',
+  'delivery:assigned',
+  'delivery:updated',
+  'inventory:updated',
+  'user:updated',
+  'admin:alert',
+  'notification:new',
+];
 
 export default function AdminDashboardPage() {
   const { t, localizedText, formatMoney } = useLanguage();
@@ -33,18 +47,28 @@ export default function AdminDashboardPage() {
   const [reports, setReports] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    Promise.all([
-      api.get('/analytics/dashboard'),
-      api.get('/analytics/reports?period=daily'),
-    ])
-      .then(([dashRes, repRes]) => {
-        setDashboard(dashRes.data.data);
-        setReports(repRes.data.data);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const loadDashboard = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
+    try {
+      const [dashRes, repRes] = await Promise.all([
+        api.get('/analytics/dashboard'),
+        api.get('/analytics/reports?period=daily'),
+      ]);
+      setDashboard(dashRes.data.data);
+      setReports(repRes.data.data);
+    } catch {
+      // Ignore silent background refresh errors
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  const silentRefresh = useCallback(() => loadDashboard({ silent: true }), [loadDashboard]);
+  useRealtimeRefresh(DASHBOARD_EVENTS, silentRefresh);
 
   if (loading) {
     return (

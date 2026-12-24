@@ -3,9 +3,20 @@ import { useSearchParams } from 'react-router-dom';
 import { Eye, MessageSquare, RotateCcw, Search, Truck, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
-import { useSocket } from '../../context/SocketContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import StatusBadge from '../../components/StatusBadge';
 import GoogleMapPicker from '../../components/GoogleMapPicker';
+
+const ADMIN_ORDERS_REALTIME_EVENTS = [
+  'order:created',
+  'order:updated',
+  'order:status_updated',
+  'payment:updated',
+  'delivery:assigned',
+  'delivery:updated',
+  'admin:alert',
+  'notification:new',
+];
 
 const ADMIN_UPDATABLE_STATUSES = [
   'Order Confirmed',
@@ -29,7 +40,6 @@ const FILTER_STATUSES = [
 
 export default function AdminOrdersPage() {
   const { t, tStatus, tGroup, localizedText, formatMoney } = useLanguage();
-  const { socket } = useSocket();
   const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [drivers, setDrivers] = useState([]);
@@ -67,19 +77,19 @@ export default function AdminOrdersPage() {
       .catch(() => {});
   }, [loadOrders]);
 
-  useEffect(() => {
-    if (!socket) return undefined;
-    const onNotif = () => {
-      loadOrders().then((list) => {
-        if (selectedOrder) {
-          const fresh = list.find((o) => o._id === selectedOrder._id);
-          if (fresh) setSelectedOrder(fresh);
-        }
-      });
-    };
-    socket.on('notification:new', onNotif);
-    return () => socket.off('notification:new', onNotif);
-  }, [socket, loadOrders, selectedOrder]);
+  const refreshAll = useCallback(async () => {
+    const list = await loadOrders();
+    if (selectedOrder) {
+      const fresh = list.find((o) => o._id === selectedOrder._id);
+      if (fresh) setSelectedOrder(fresh);
+    }
+    api
+      .get('/users?role=delivery&isActive=true')
+      .then((res) => setDrivers(res.data.data || []))
+      .catch(() => {});
+  }, [loadOrders, selectedOrder]);
+
+  useRealtimeRefresh(ADMIN_ORDERS_REALTIME_EVENTS, refreshAll);
 
   const openOrderModal = (o) => {
     setSelectedOrder(o);

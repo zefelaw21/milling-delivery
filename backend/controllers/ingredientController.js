@@ -3,7 +3,7 @@ const {
   adjustOrRestockIngredient,
   getLowStockIngredients,
 } = require('../services/inventoryService');
-const { notifyAdminsLowStock } = require('../services/notificationService');
+const { notifyAdminsLowStock, emitRealtimeEvent } = require('../services/notificationService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { parsePagination } = require('../utils/pagination');
@@ -169,6 +169,7 @@ const createIngredient = asyncHandler(async (req, res) => {
   if (ingredient.isLowStock) {
     await notifyAdminsLowStock(ingredient).catch(() => {});
   }
+  emitRealtimeEvent('inventory:updated', { ingredientId: ingredient._id }, { roles: ['admin'] });
 
   res.status(201).json({
     success: true,
@@ -216,6 +217,7 @@ const updateIngredient = asyncHandler(async (req, res) => {
   if (ingredient.isActive && ingredient.isLowStock) {
     await notifyAdminsLowStock(ingredient).catch(() => {});
   }
+  emitRealtimeEvent('inventory:updated', { ingredientId: ingredient._id }, { roles: ['admin'] });
 
   res.json({
     success: true,
@@ -237,6 +239,7 @@ const adjustStock = asyncHandler(async (req, res) => {
     reason,
     performedBy: req.user._id,
   });
+  emitRealtimeEvent('inventory:updated', { ingredientId: updated._id }, { roles: ['admin'] });
 
   res.json({
     success: true,
@@ -269,6 +272,7 @@ const deleteIngredient = asyncHandler(async (req, res) => {
 
   await ProductIngredient.deleteMany({ ingredient: ingredient._id });
   await ingredient.deleteOne();
+  emitRealtimeEvent('inventory:updated', { ingredientId: ingredient._id }, { roles: ['admin'] });
 
   return res.json({
     success: true,

@@ -1,8 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { FileText, RotateCcw } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import ReceiptModal from '../../components/ReceiptModal';
+
+const PAYMENT_REALTIME_EVENTS = [
+  'payment:updated',
+  'order:created',
+  'order:updated',
+  'order:status_updated',
+  'notification:new',
+];
 
 export default function AdminPaymentsPage() {
   const { t, tGroup, formatMoney } = useLanguage();
@@ -12,15 +21,17 @@ export default function AdminPaymentsPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const loadPayments = async () => {
+  const loadPayments = useCallback(async () => {
     const q = statusFilter !== 'all' ? `?status=${statusFilter}` : '';
     const res = await api.get(`/payments${q}`);
     setPayments(res.data.data || []);
-  };
+  }, [statusFilter]);
 
   useEffect(() => {
     loadPayments();
-  }, [statusFilter]);
+  }, [loadPayments]);
+
+  useRealtimeRefresh(PAYMENT_REALTIME_EVENTS, loadPayments);
 
   const handleRefund = async (orderId) => {
     setError('');

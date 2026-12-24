@@ -1,6 +1,7 @@
 const { User } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
+const { emitRealtimeEvent } = require('../services/notificationService');
 const { parsePagination } = require('../utils/pagination');
 
 /**
@@ -81,6 +82,7 @@ const createDeliveryPersonnel = asyncHandler(async (req, res) => {
     message: 'Delivery personnel created successfully',
     data: user.toJSON(),
   });
+  emitRealtimeEvent('user:updated', { userId: user._id, role: user.role }, { roles: ['admin'] });
 });
 
 /**
@@ -145,6 +147,8 @@ const toggleUserStatus = asyncHandler(async (req, res) => {
   user.isActive =
     req.body.isActive !== undefined ? Boolean(req.body.isActive) : !user.isActive;
   await user.save();
+
+  emitRealtimeEvent('user:updated', { userId: user._id, role: user.role }, { roles: ['admin'] });
 
   res.json({
     success: true,

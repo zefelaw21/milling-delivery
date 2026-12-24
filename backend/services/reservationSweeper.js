@@ -1,5 +1,6 @@
 const { Order, OrderItem, Payment } = require('../models');
 const { releaseReservedStockForOrder } = require('./inventoryService');
+const { emitRealtimeEvent } = require('./notificationService');
 
 /**
  * Releases reserved stock for orders whose checkout payment reservation expired
@@ -43,6 +44,14 @@ const sweepExpiredReservations = async () => {
         { order: order._id, status: { $in: ['initiated', 'pending'] } },
         { status: 'cancelled', failureReason: 'Payment reservation expired' }
       );
+
+      emitRealtimeEvent(
+        'order:updated',
+        { orderId: order._id, orderNumber: order.orderNumber, status: order.status },
+        { roles: ['admin'], userIds: [order.customer], orderId: order._id }
+      );
+      emitRealtimeEvent('payment:updated', { orderId: order._id, status: 'cancelled' }, { roles: ['admin'] });
+      emitRealtimeEvent('inventory:updated', { orderId: order._id }, { roles: ['admin'] });
     } catch (err) {
       console.error(`Reservation sweep error for order ${order.orderNumber}:`, err.message);
     }

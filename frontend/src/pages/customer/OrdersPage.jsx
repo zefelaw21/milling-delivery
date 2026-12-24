@@ -1,10 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, FileText, Package } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import StatusBadge from '../../components/StatusBadge';
 import ReceiptModal from '../../components/ReceiptModal';
+
+const CUSTOMER_ORDERS_EVENTS = [
+  'order:created',
+  'order:updated',
+  'order:status_updated',
+  'payment:updated',
+  'delivery:code_generated',
+  'notification:new',
+];
 
 export default function OrdersPage() {
   const { t, localizedText, formatMoney } = useLanguage();
@@ -12,13 +22,24 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [receiptData, setReceiptData] = useState(null);
 
-  useEffect(() => {
-    api
-      .get('/orders')
-      .then((res) => setOrders(res.data.data || []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const loadOrders = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
+    try {
+      const res = await api.get('/orders');
+      setOrders(res.data.data || []);
+    } catch {
+      // Ignore silent refresh error
+    } finally {
+      if (!silent) setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
+
+  const silentRefresh = useCallback(() => loadOrders({ silent: true }), [loadOrders]);
+  useRealtimeRefresh(CUSTOMER_ORDERS_EVENTS, silentRefresh);
 
   const openReceipt = async (orderId) => {
     try {

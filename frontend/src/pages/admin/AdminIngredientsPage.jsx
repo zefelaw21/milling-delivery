@@ -1,8 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { PackagePlus, Plus, Trash2, Edit3, AlertTriangle, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import { useRealtimeRefresh } from '../../context/SocketContext';
 import { getIngredientImageSrc } from '../../utils/productArt';
+
+const INVENTORY_REALTIME_EVENTS = [
+  'inventory:updated',
+  'order:created',
+  'order:updated',
+  'payment:updated',
+  'admin:alert',
+];
 
 const EMPTY_FORM = {
   name: '',
@@ -32,18 +41,20 @@ export default function AdminIngredientsPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     const [ingRes, txRes] = await Promise.all([
       api.get('/ingredients?includeInactive=true'),
       api.get('/ingredients/transactions?limit=15'),
     ]);
     setIngredients(ingRes.data.data || []);
     setTransactions(txRes.data.data || []);
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
+
+  useRealtimeRefresh(INVENTORY_REALTIME_EVENTS, loadData);
 
   const openAddModal = () => {
     setEditingId(null);

@@ -12,6 +12,7 @@ const {
   createNotification,
   notifyAllAdmins,
   getSocketServer,
+  emitRealtimeEvent,
 } = require('../services/notificationService');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -203,6 +204,18 @@ const createOrder = asyncHandler(async (req, res) => {
   const populated = await Order.findById(order._id)
     .populate('items')
     .populate('customer', 'fullName email phone');
+
+  emitRealtimeEvent(
+    'order:created',
+    { orderId: order._id, orderNumber: order.orderNumber, status: order.status },
+    { roles: ['admin'], userIds: [req.user._id], orderId: order._id }
+  );
+  emitRealtimeEvent(
+    'order:updated',
+    { orderId: order._id, orderNumber: order.orderNumber, status: order.status },
+    { roles: ['admin'], userIds: [req.user._id], orderId: order._id }
+  );
+  emitRealtimeEvent('inventory:updated', { orderId: order._id }, { roles: ['admin'] });
 
   res.status(201).json({
     success: true,
@@ -414,18 +427,23 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     .populate('assignedDeliveryPerson', 'fullName phone deliveryProfile')
     .populate('items');
 
-  const io = getSocketServer();
-  if (io) {
-    io.to(`order:${order._id}`).emit('order:status_updated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-    });
-    io.to(`user:${order.customer}`).emit('order:status_updated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-    });
+  const statusPayload = {
+    orderId: order._id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+  };
+  emitRealtimeEvent('order:status_updated', statusPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, order.assignedDeliveryPerson],
+  });
+  emitRealtimeEvent('order:updated', statusPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, order.assignedDeliveryPerson],
+  });
+  if (status === 'Cancelled') {
+    emitRealtimeEvent('inventory:updated', { orderId: order._id }, { roles: ['admin'] });
   }
 
   const notifTemplate = STATUS_NOTIFICATION_MAP[status];
@@ -514,6 +532,23 @@ const cancelOrder = asyncHandler(async (req, res) => {
   });
   await order.save();
 
+  const cancelPayload = {
+    orderId: order._id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+  };
+  emitRealtimeEvent('order:status_updated', cancelPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, order.assignedDeliveryPerson],
+  });
+  emitRealtimeEvent('order:updated', cancelPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, order.assignedDeliveryPerson],
+  });
+  emitRealtimeEvent('inventory:updated', { orderId: order._id }, { roles: ['admin'] });
+
   res.json({
     success: true,
     message: 'Order cancelled successfully.',
@@ -562,14 +597,19 @@ const submitOrderAppeal = asyncHandler(async (req, res) => {
     relatedOrder: order._id,
   }).catch(() => {});
 
-  const io = getSocketServer();
-  if (io) {
-    io.to(`order:${order._id}`).emit('order:status_updated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-    });
-  }
+  const appealPayload = {
+    orderId: order._id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+  };
+  emitRealtimeEvent('order:status_updated', appealPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+  });
+  emitRealtimeEvent('order:updated', appealPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+  });
 
   res.json({
     success: true,
@@ -658,19 +698,22 @@ const reactivateOrder = asyncHandler(async (req, res) => {
     .populate('assignedDeliveryPerson', 'fullName phone deliveryProfile')
     .populate('items');
 
-  const io = getSocketServer();
-  if (io) {
-    io.to(`order:${order._id}`).emit('order:status_updated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-    });
-    io.to(`user:${order.customer}`).emit('order:status_updated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-    });
-  }
+  const reactivatePayload = {
+    orderId: order._id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+  };
+  emitRealtimeEvent('order:status_updated', reactivatePayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, order.assignedDeliveryPerson],
+  });
+  emitRealtimeEvent('order:updated', reactivatePayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer, order.assignedDeliveryPerson],
+  });
+  emitRealtimeEvent('inventory:updated', { orderId: order._id }, { roles: ['admin'] });
 
   await createNotification({
     recipient: order.customer,

@@ -11,6 +11,7 @@ const {
   createNotification,
   notifyAllAdmins,
   getSocketServer,
+  emitRealtimeEvent,
 } = require('./notificationService');
 
 const isConfigured = (val) =>
@@ -306,21 +307,24 @@ const confirmVerifiedPayment = async ({
   );
   await order.save();
 
-  const io = getSocketServer();
-  if (io) {
-    io.to(`order:${order._id}`).emit('order:status_updated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-      paymentStatus: order.paymentStatus,
-    });
-    io.to(`user:${order.customer}`).emit('order:status_updated', {
-      orderId: order._id,
-      orderNumber: order.orderNumber,
-      status: order.status,
-      paymentStatus: order.paymentStatus,
-    });
-  }
+  const confirmedPayload = {
+    orderId: order._id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+  };
+  emitRealtimeEvent('order:status_updated', confirmedPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer],
+  });
+  emitRealtimeEvent('order:updated', confirmedPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer],
+  });
+  emitRealtimeEvent('payment:updated', { paymentId: payment._id, orderId: order._id, status: payment.status }, { roles: ['admin'], userIds: [order.customer] });
+  emitRealtimeEvent('inventory:updated', { orderId: order._id }, { roles: ['admin'] });
 
   await Promise.all([
     createNotification({
@@ -398,6 +402,20 @@ const failOrCancelPayment = async ({ txRef, status = 'failed', reason = 'Payment
       note: reason,
     });
     await order.save();
+  }
+
+  emitRealtimeEvent(
+    'payment:updated',
+    { paymentId: payment._id, orderId: payment.order, status: payment.status },
+    { roles: ['admin'], userIds: [payment.customer], orderId: payment.order }
+  );
+  if (order) {
+    emitRealtimeEvent(
+      'order:updated',
+      { orderId: order._id, orderNumber: order.orderNumber, status: order.status },
+      { roles: ['admin'], userIds: [order.customer], orderId: order._id }
+    );
+    emitRealtimeEvent('inventory:updated', { orderId: order._id }, { roles: ['admin'] });
   }
 
   return { payment, order };
@@ -481,6 +499,25 @@ const refundOrderPayment = async ({ orderId, adminUserId, reason = 'Admin approv
     timestamp: now,
   });
   await order.save();
+
+  const refundPayload = {
+    orderId: order._id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+  };
+  emitRealtimeEvent('order:status_updated', refundPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer],
+  });
+  emitRealtimeEvent('order:updated', refundPayload, {
+    roles: ['admin'],
+    orderId: order._id,
+    userIds: [order.customer],
+  });
+  emitRealtimeEvent('payment:updated', { paymentId: payment._id, orderId: order._id, status: payment.status }, { roles: ['admin'], userIds: [order.customer] });
+  emitRealtimeEvent('inventory:updated', { orderId: order._id }, { roles: ['admin'] });
 
   await createNotification({
     recipient: order.customer,

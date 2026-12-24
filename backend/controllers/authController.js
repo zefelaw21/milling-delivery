@@ -2,6 +2,7 @@ const { User } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { signAccessToken } = require('../utils/jwt');
+const { emitRealtimeEvent } = require('../services/notificationService');
 
 /**
  * POST /api/v1/auth/register
@@ -29,6 +30,8 @@ const register = asyncHandler(async (req, res) => {
   });
 
   const token = signAccessToken(user);
+
+  emitRealtimeEvent('user:updated', { userId: user._id, role: user.role }, { roles: ['admin'] });
 
   res.status(201).json({
     success: true,
