@@ -20,8 +20,10 @@ const {
  * - Dynamic ProductIngredient compatibility mappings
  * - GrindingService tiers
  */
-const seedDatabase = async () => {
-  await connectDB();
+const seedDatabase = async ({ skipConnect = false } = {}) => {
+  if (!skipConnect) {
+    await connectDB();
+  }
 
   // 1. Default Pricing
   await Pricing.findOneAndUpdate(

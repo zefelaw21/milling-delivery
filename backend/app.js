@@ -114,6 +114,14 @@ if (shouldServeFrontend && fs.existsSync(frontendIndexPath)) {
     }
     return res.sendFile(frontendIndexPath);
   });
+} else {
+  app.get('/', (_req, res) => {
+    res.json({
+      success: true,
+      service: 'Smart Flour Mill API',
+      health: '/api/v1/health',
+    });
+  });
 }
 
 app.use(notFoundHandler);

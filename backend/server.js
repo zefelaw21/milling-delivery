@@ -5,7 +5,8 @@ const { Server } = require('socket.io');
 const app = require('./app');
 const { connectDB } = require('./config/db');
 const { verifyAccessToken } = require('./utils/jwt');
-const { User } = require('./models');
+const { User, Product } = require('./models');
+const seedDatabase = require('./utils/seed');
 const { setSocketServer } = require('./services/notificationService');
 const { sweepExpiredReservations } = require('./services/reservationSweeper');
 
@@ -13,6 +14,15 @@ const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
   await connectDB();
+
+  const [userCount, productCount] = await Promise.all([
+    User.countDocuments(),
+    Product.countDocuments(),
+  ]);
+  if (userCount === 0 && productCount === 0) {
+    console.log('Empty database detected. Running initial seed...');
+    await seedDatabase({ skipConnect: true });
+  }
 
   const server = http.createServer(app);
   const allowedOrigins = app.parseAllowedOrigins
