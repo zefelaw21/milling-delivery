@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Edit3, Plus, Save, Trash2, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import CompactSelect from '../../components/CompactSelect';
 
 const EMPTY_TIER = {
   name: '',
@@ -341,17 +342,17 @@ export default function AdminPricingPage() {
                 onChange={(e) => setTierForm({ ...tierForm, nameAm: e.target.value })}
                 className="input-field"
               />
-              <select
+              <CompactSelect
                 value={tierForm.finenessLevel}
-                onChange={(e) => setTierForm({ ...tierForm, finenessLevel: e.target.value })}
-                className="input-field"
-              >
-                <option value="extra_fine">{tGroup('finenessLabels', 'extra_fine')}</option>
-                <option value="fine">{tGroup('finenessLabels', 'fine')}</option>
-                <option value="medium">{tGroup('finenessLabels', 'medium')}</option>
-                <option value="coarse">{tGroup('finenessLabels', 'coarse')}</option>
-                <option value="custom">{tGroup('finenessLabels', 'custom')}</option>
-              </select>
+                onChange={(val) => setTierForm({ ...tierForm, finenessLevel: val })}
+                options={[
+                  { value: 'extra_fine', label: tGroup('finenessLabels', 'extra_fine') },
+                  { value: 'fine', label: tGroup('finenessLabels', 'fine') },
+                  { value: 'medium', label: tGroup('finenessLabels', 'medium') },
+                  { value: 'coarse', label: tGroup('finenessLabels', 'coarse') },
+                  { value: 'custom', label: tGroup('finenessLabels', 'custom') },
+                ]}
+              />
               <input
                 type="number"
                 required
@@ -364,18 +365,17 @@ export default function AdminPricingPage() {
               />
             </div>
 
-            <select
+            <CompactSelect
               value={tierForm.productId}
-              onChange={(e) => setTierForm({ ...tierForm, productId: e.target.value })}
-              className="input-field"
-            >
-              <option value="">{t('allProductsGlobalTier')}</option>
-              {products.map((p) => (
-                <option key={p._id} value={p._id}>
-                  {t('specificToProduct', { name: localizedText(p.name, p.nameAm) })}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setTierForm({ ...tierForm, productId: val })}
+              options={[
+                { value: '', label: t('allProductsGlobalTier') },
+                ...products.map((p) => ({
+                  value: p._id,
+                  label: t('specificToProduct', { name: localizedText(p.name, p.nameAm) }),
+                })),
+              ]}
+            />
 
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={closeTierModal} className="btn-secondary text-xs">

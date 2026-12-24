@@ -34,6 +34,10 @@ export function SocketProvider({ children }) {
   const [socket, setSocket] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const notificationsRef = useRef([]);
+  useEffect(() => {
+    notificationsRef.current = notifications;
+  }, [notifications]);
   const [pushPermission, setPushPermission] = useState(getInitialPermission);
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushError, setPushError] = useState('');
@@ -203,15 +207,17 @@ export function SocketProvider({ children }) {
         const title = (isAm && notif.titleAm) || notif.title || 'Alem Smart Mill';
         const body = (isAm && notif.messageAm) || notif.message || '';
         const targetRole = user?.role || 'customer';
-        const roleTag = `forRole=${encodeURIComponent(targetRole)}`;
+        const params = new URLSearchParams({ forRole: targetRole });
+        if (notif?._id) params.set('notifId', String(notif._id));
+        const query = params.toString();
         const targetUrl =
           user?.role === 'admin'
-            ? `/admin/orders?${roleTag}`
+            ? `${notif.type === 'low_stock_alert' ? '/admin/ingredients' : '/admin/orders'}?${query}`
             : user?.role === 'delivery'
-            ? `/delivery?${roleTag}`
+            ? `/delivery?${query}`
             : notif.relatedOrder
-            ? `/orders/${notif.relatedOrder}?${roleTag}`
-            : `/orders?${roleTag}`;
+            ? `/orders/${notif.relatedOrder}?${query}`
+            : `/orders?${query}`;
 
         if ('serviceWorker' in navigator) {
           const isAndroid = /Android/i.test(navigator.userAgent || '');
@@ -260,6 +266,54 @@ export function SocketProvider({ children }) {
     setUnreadCount(0);
   };
 
+  const markMatchingAsRead = useCallback(
+    async ({ notifId, orderId, ingredientId, types } = {}) => {
+      if (!isAuthenticated) return;
+
+      const matchesNotif = (n) => {
+        if (!n || n.isRead) return false;
+        if (notifId && String(n._id) === String(notifId)) return true;
+        if (orderId && n.relatedOrder && String(n.relatedOrder) === String(orderId)) return true;
+        if (
+          ingredientId &&
+          n.relatedIngredient &&
+          String(n.relatedIngredient) === String(ingredientId)
+        ) {
+          return true;
+        }
+        if (Array.isArray(types) && types.length > 0 && types.includes(n.type)) return true;
+        return false;
+      };
+
+      const matchedCount = notificationsRef.current.filter(matchesNotif).length;
+      if (matchedCount > 0) {
+        setNotifications((prev) => prev.map((n) => (matchesNotif(n) ? { ...n, isRead: true } : n)));
+        setUnreadCount((c) => Math.max(0, c - matchedCount));
+      }
+
+      const notifInList = notifId
+        ? notificationsRef.current.find((n) => String(n._id) === String(notifId))
+        : null;
+      const needsNotifIdRead = Boolean(notifId && (!notifInList || !notifInList.isRead));
+      if (matchedCount === 0 && !needsNotifIdRead) return;
+
+      try {
+        const res = await api.patch('/notifications/read-matching', {
+          notifId,
+          orderId,
+          ingredientId,
+          types,
+        });
+        if (typeof res.data?.unreadCount === 'number') {
+          setUnreadCount(res.data.unreadCount);
+        }
+      } catch {
+        // Ignore silent auto-read failure
+      }
+    },
+    [isAuthenticated]
+  );
+
   const deleteNotification = async (id) => {
     await api.delete(`/notifications/${id}`);
     setNotifications((prev) => {
@@ -293,6 +347,7 @@ export function SocketProvider({ children }) {
         fetchNotifications,
         markAsRead,
         markAllAsRead,
+        markMatchingAsRead,
         deleteNotification,
         clearMyNotifications,
         purgeAllNotificationsDatabase,
@@ -370,4 +425,57 @@ export function useRealtimeRefresh(events = [], onRefresh, options = {}) {
       }
     };
   }, [socket, enabled, scheduleRefresh, fallbackPollMs, eventKey]);
+}
+
+/**
+ * Automatically marks matching unread notifications as read when a user navigates to
+ * or receives an update on the corresponding page (clearing the bell counter immediately).
+ */
+export function useAutoReadNotifications(criteria = {}, enabled = true) {
+  const { isAuthenticated } = useAuth();
+  const { notifications, markMatchingAsRead } = useSocket() || {};
+  const { notifId, orderId, ingredientId, types } = criteria;
+  const typesKey = Array.isArray(types) ? types.join(',') : '';
+
+  useEffect(() => {
+    if (!enabled || !isAuthenticated || !markMatchingAsRead) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+
+    const hasUnreadMatch = (notifications || []).some((n) => {
+      if (!n || n.isRead) return false;
+      if (notifId && String(n._id) === String(notifId)) return true;
+      if (orderId && n.relatedOrder && String(n.relatedOrder) === String(orderId)) return true;
+      if (
+        ingredientId &&
+        n.relatedIngredient &&
+        String(n.relatedIngredient) === String(ingredientId)
+      ) {
+        return true;
+      }
+      if (typesKey && typesKey.split(',').includes(n.type)) return true;
+      return false;
+    });
+
+    const notifAlreadyLoadedAsRead =
+      Boolean(notifId) &&
+      (notifications || []).some((n) => String(n._id) === String(notifId) && n.isRead);
+
+    if (hasUnreadMatch || (notifId && !notifAlreadyLoadedAsRead)) {
+      markMatchingAsRead({
+        notifId,
+        orderId,
+        ingredientId,
+        types: typesKey ? typesKey.split(',') : undefined,
+      });
+    }
+  }, [
+    enabled,
+    isAuthenticated,
+    notifications,
+    markMatchingAsRead,
+    notifId,
+    orderId,
+    ingredientId,
+    typesKey,
+  ]);
 }

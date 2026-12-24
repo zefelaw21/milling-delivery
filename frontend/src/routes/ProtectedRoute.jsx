@@ -3,16 +3,32 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import { LogIn, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useSocket } from '../context/SocketContext';
 
 export default function ProtectedRoute({ children, roles = [] }) {
   const { isAuthenticated, user, loading, openLoginModal } = useAuth();
+  const { markMatchingAsRead } = useSocket() || {};
   const { t, tGroup } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const forRole = searchParams.get('forRole') || '';
+  const notifId = searchParams.get('notifId') || '';
   const targetRole = forRole || (roles.length === 1 ? roles[0] : '');
+
+  useEffect(() => {
+    if (
+      !loading &&
+      isAuthenticated &&
+      notifId &&
+      markMatchingAsRead &&
+      (!forRole || forRole === user?.role) &&
+      (roles.length === 0 || roles.includes(user?.role))
+    ) {
+      markMatchingAsRead({ notifId });
+    }
+  }, [loading, isAuthenticated, notifId, forRole, user?.role, roles.join(','), markMatchingAsRead]);
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {

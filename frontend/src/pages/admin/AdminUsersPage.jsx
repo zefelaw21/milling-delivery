@@ -179,16 +179,16 @@ export default function AdminUsersPage() {
             className="input-field"
           />
           <div className="grid grid-cols-2 gap-2.5">
-            <select
+            <CompactSelect
               value={form.vehicleType}
-              onChange={(e) => setForm({ ...form, vehicleType: e.target.value })}
-              className="input-field"
-            >
-              <option value="motorcycle">{tGroup('vehicleLabels', 'motorcycle')}</option>
-              <option value="van">{tGroup('vehicleLabels', 'van')}</option>
-              <option value="pickup">{tGroup('vehicleLabels', 'pickup')}</option>
-              <option value="bajaj">{tGroup('vehicleLabels', 'bajaj')}</option>
-            </select>
+              onChange={(val) => setForm({ ...form, vehicleType: val })}
+              options={[
+                { value: 'motorcycle', label: tGroup('vehicleLabels', 'motorcycle') },
+                { value: 'van', label: tGroup('vehicleLabels', 'van') },
+                { value: 'pickup', label: tGroup('vehicleLabels', 'pickup') },
+                { value: 'bajaj', label: tGroup('vehicleLabels', 'bajaj') },
+              ]}
+            />
             <input
               type="text"
               placeholder={t('plateNumberPlaceholder')}

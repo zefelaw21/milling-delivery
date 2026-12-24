@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, FileText, KeyRound, MessageSquare, Phone, Send, Truck, CreditCard } from 'lucide-react';
 import api from '../../services/api';
-import { useSocket } from '../../context/SocketContext';
+import { useSocket, useAutoReadNotifications } from '../../context/SocketContext';
 import { useLanguage } from '../../context/LanguageContext';
 import StatusBadge from '../../components/StatusBadge';
 import OrderProgressTracker from '../../components/OrderProgressTracker';
@@ -17,6 +17,7 @@ export default function OrderTrackingPage() {
   const [loading, setLoading] = useState(true);
   const [receiptData, setReceiptData] = useState(null);
   const [paying, setPaying] = useState(false);
+  const [actionError, setActionError] = useState('');
   const [appealText, setAppealText] = useState('');
   const [sendingAppeal, setSendingAppeal] = useState(false);
   const [appealNotice, setAppealNotice] = useState('');
@@ -34,6 +35,8 @@ export default function OrderTrackingPage() {
   useEffect(() => {
     loadOrder();
   }, [loadOrder]);
+
+  useAutoReadNotifications({ orderId: id }, Boolean(id));
 
   useEffect(() => {
     if (!socket || !id) return undefined;
@@ -55,18 +58,32 @@ export default function OrderTrackingPage() {
   }, [socket, id, loadOrder]);
 
   const handleResumePayment = async () => {
+    setActionError('');
     setPaying(true);
     try {
-      const res = await api.post('/payments/initiate', { orderId: id, provider: 'chapa' });
-      window.location.href = res.data.data.checkoutUrl;
+      const provider = data?.payment?.provider && data.payment.provider !== 'mock_sandbox'
+        ? data.payment.provider
+        : 'chapa';
+      const res = await api.post('/payments/initiate', { orderId: id, provider });
+      const { checkoutUrl } = res.data?.data || {};
+      if (checkoutUrl) {
+        window.location.href = checkoutUrl;
+      }
+    } catch (err) {
+      setActionError(err.message);
     } finally {
       setPaying(false);
     }
   };
 
   const handleOpenReceipt = async () => {
-    const res = await api.get(`/payments/order/${id}/receipt`);
-    setReceiptData(res.data.data);
+    setActionError('');
+    try {
+      const res = await api.get(`/payments/order/${id}/receipt`);
+      setReceiptData(res.data.data);
+    } catch (err) {
+      setActionError(err.message);
+    }
   };
 
   const handleSubmitAppeal = async (e) => {
@@ -143,6 +160,11 @@ export default function OrderTrackingPage() {
       </div>
 
       {/* Delivery Handover OTP Code Banner (compact ~0.3x size) */}
+      {actionError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+          {actionError}
+        </div>
+      )}
       {deliveryVerificationCode && order.status === 'Out for Delivery' && (
         <section className="flex items-center justify-between gap-2 rounded-xl border border-wheat-400 bg-amber-50/90 px-3 py-1.5 shadow-sm">
           <div className="flex min-w-0 items-center gap-1.5">

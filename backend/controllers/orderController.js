@@ -550,6 +550,29 @@ const cancelOrder = asyncHandler(async (req, res) => {
   });
   emitRealtimeEvent('inventory:updated', { orderId: order._id }, { roles: ['admin'] });
 
+  if (req.user.role === 'admin') {
+    await createNotification({
+      recipient: order.customer,
+      recipientRole: 'customer',
+      type: 'order_cancelled',
+      title: `Order Cancelled (${order.orderNumber})`,
+      titleAm: `ትዕዛዝ ተሰርዟል (${order.orderNumber})`,
+      message: `Your order ${order.orderNumber} was cancelled. Reason: ${reason}`,
+      messageAm: `ትዕዛዝዎ ${order.orderNumber} ተሰርዟል። ምክንያት: ${reason}`,
+      relatedOrder: order._id,
+      sendSms: true,
+    }).catch(() => {});
+  } else {
+    await notifyAllAdmins({
+      type: 'order_cancelled',
+      title: `Order Cancelled by Customer (${order.orderNumber})`,
+      titleAm: `ትዕዛዝ በደንበኛ ተሰርዟል (${order.orderNumber})`,
+      message: `Customer cancelled order ${order.orderNumber}. Reason: ${reason}`,
+      messageAm: `ደንበኛው ትዕዛዝ ${order.orderNumber} ሰርዟል። ምክንያት: ${reason}`,
+      relatedOrder: order._id,
+    }).catch(() => {});
+  }
+
   res.json({
     success: true,
     message: 'Order cancelled successfully.',
@@ -751,7 +774,7 @@ const deleteOrder = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'Not authorized to clear this order.');
   }
 
-  if (order.status === 'Awaiting Payment' && order.inventoryState === 'reserved') {
+  if (order.inventoryState === 'reserved') {
     await releaseReservedStockForOrder({
       items: (order.items || []).map((it) => ({
         ingredientId: it.ingredient,
@@ -773,6 +796,7 @@ const deleteOrder = asyncHandler(async (req, res) => {
     await Promise.all([
       OrderItem.deleteMany({ order: order._id }),
       Delivery.deleteMany({ order: order._id }),
+      Payment.deleteMany({ order: order._id }),
       Notification.deleteMany({ relatedOrder: order._id }),
       Order.deleteOne({ _id: order._id }),
     ]);
@@ -780,6 +804,11 @@ const deleteOrder = asyncHandler(async (req, res) => {
       'order:updated',
       { orderId: order._id, deleted: true },
       { roles: ['admin'], userIds: [order.customer, order.assignedDeliveryPerson] }
+    );
+    emitRealtimeEvent(
+      'payment:updated',
+      { orderId: order._id, deleted: true },
+      { roles: ['admin'], userIds: [order.customer] }
     );
     emitRealtimeEvent(
       'delivery:updated',
@@ -811,7 +840,6 @@ const deleteOrder = asyncHandler(async (req, res) => {
 const clearAllOrders = asyncHandler(async (req, res) => {
   if (req.user.role === 'admin') {
     const unpaidReserved = await Order.find({
-      status: 'Awaiting Payment',
       inventoryState: 'reserved',
     }).populate('items');
 
@@ -851,7 +879,6 @@ const clearAllOrders = asyncHandler(async (req, res) => {
   const myUnpaid = await Order.find({
     customer: req.user._id,
     hiddenForCustomer: { $ne: true },
-    status: 'Awaiting Payment',
     inventoryState: 'reserved',
   }).populate('items');
 

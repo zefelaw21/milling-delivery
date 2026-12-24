@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Eye, MessageSquare, RotateCcw, Search, Trash2, Truck, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
-import { useRealtimeRefresh } from '../../context/SocketContext';
+import { useRealtimeRefresh, useAutoReadNotifications } from '../../context/SocketContext';
 import StatusBadge from '../../components/StatusBadge';
 import GoogleMapPicker from '../../components/GoogleMapPicker';
 import CompactSelect from '../../components/CompactSelect';
@@ -93,6 +93,17 @@ export default function AdminOrdersPage() {
   }, [loadOrders, selectedOrder]);
 
   useRealtimeRefresh(ADMIN_ORDERS_REALTIME_EVENTS, refreshAll);
+  useAutoReadNotifications({
+    types: [
+      'order_confirmed',
+      'order_appeal',
+      'order_placed',
+      'order_cancelled',
+      'delivered',
+      'payment_success',
+      'refund_update',
+    ],
+  });
 
   const openOrderModal = (o) => {
     setSelectedOrder(o);
@@ -647,18 +658,18 @@ export default function AdminOrdersPage() {
                   <div className="border-t border-stone-100 pt-3">
                     <p className="mb-1.5 font-bold text-espresso">{t('assignDeliveryPersonnel')}</p>
                     <div className="flex flex-col gap-2 sm:flex-row">
-                      <select
+                      <CompactSelect
                         value={assignDriverId}
-                        onChange={(e) => setAssignDriverId(e.target.value)}
-                        className="input-field py-1.5 text-xs"
-                      >
-                        <option value="">{t('selectCourierPlaceholder')}</option>
-                        {drivers.map((d) => (
-                          <option key={d._id} value={d._id}>
-                            {d.fullName} ({d.phone})
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setAssignDriverId}
+                        className="flex-1"
+                        options={[
+                          { value: '', label: t('selectCourierPlaceholder') },
+                          ...drivers.map((d) => ({
+                            value: d._id,
+                            label: `${d.fullName} (${d.phone})`,
+                          })),
+                        ]}
+                      />
                       <button
                         type="button"
                         disabled={!assignDriverId}

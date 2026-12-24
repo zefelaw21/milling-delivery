@@ -141,7 +141,6 @@ export default function LoginModal() {
 
         <LoginFormContent
           onRegisterClick={() => {
-            closeLoginModal();
             openRegisterModal();
           }}
           onSuccess={(user) => {

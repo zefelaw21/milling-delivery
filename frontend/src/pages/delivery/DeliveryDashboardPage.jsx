@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { CheckCircle2, KeyRound, MapPin, Navigation, Phone, Package, RefreshCw, Loader2, Trash2, User, X } from 'lucide-react';
 import api from '../../services/api';
-import { useRealtimeRefresh } from '../../context/SocketContext';
+import { useRealtimeRefresh, useAutoReadNotifications } from '../../context/SocketContext';
 import { useLanguage } from '../../context/LanguageContext';
 import StatusBadge from '../../components/StatusBadge';
 import GoogleMapPicker from '../../components/GoogleMapPicker';
@@ -51,6 +51,9 @@ export default function DeliveryDashboardPage() {
   }, [loadDeliveries]);
 
   useRealtimeRefresh(DRIVER_REALTIME_EVENTS, silentRefresh);
+  useAutoReadNotifications({
+    types: ['delivery_assigned', 'out_for_delivery', 'delivered', 'order_cancelled'],
+  });
 
   const handleStartDelivery = async (deliveryId) => {
     setError('');

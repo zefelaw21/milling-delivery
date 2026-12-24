@@ -3,6 +3,7 @@ import { Save } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import CompactSelect from '../../components/CompactSelect';
 
 export default function ProfilePage() {
   const { user, updateUserLocal } = useAuth();
@@ -85,14 +86,14 @@ export default function ProfilePage() {
         </div>
         <div>
           <label className="mb-1 block text-xs font-bold text-stone-600">{t('languageLabel')}</label>
-          <select
+          <CompactSelect
             value={form.preferredLanguage}
-            onChange={(e) => setForm({ ...form, preferredLanguage: e.target.value })}
-            className="input-field"
-          >
-            <option value="en">{t('englishOption')}</option>
-            <option value="am">{t('amharicOption')}</option>
-          </select>
+            onChange={(val) => setForm({ ...form, preferredLanguage: val })}
+            options={[
+              { value: 'en', label: t('englishOption') },
+              { value: 'am', label: t('amharicOption') },
+            ]}
+          />
         </div>
 
         <button type="submit" className="btn-primary">

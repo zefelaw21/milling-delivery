@@ -23,6 +23,9 @@ export function LanguageProvider({ children }) {
       if (localStorage.getItem('mill_token')) {
         api.patch('/auth/profile', { preferredLanguage: next }).catch(() => {});
       }
+      window.dispatchEvent(
+        new CustomEvent('mill:language_changed', { detail: { preferredLanguage: next } })
+      );
     } catch {
       // Ignore storage/network sync error cleanly
     }

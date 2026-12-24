@@ -4,6 +4,7 @@ const {
   listMyNotifications,
   markAsRead,
   markAllAsRead,
+  markMatchingAsRead,
   deleteNotification,
   clearMyNotifications,
   purgeAllNotifications,
@@ -25,6 +26,7 @@ router.post('/push/subscribe', subscribePush);
 router.post('/push/unsubscribe', unsubscribePush);
 router.post('/push/test', sendTestPush);
 router.patch('/read-all', markAllAsRead);
+router.patch('/read-matching', markMatchingAsRead);
 router.delete('/clear-all', clearMyNotifications);
 router.delete('/admin/purge', authorize('admin'), purgeAllNotifications);
 router.patch(

@@ -120,7 +120,7 @@ self.addEventListener('notificationclick', (event) => {
         if (client.url.startsWith(self.location.origin)) {
           if ('focus' in client) client.focus();
           if ('navigate' in client) return client.navigate(targetUrl);
-          return client;
+          break;
         }
       }
       if (self.clients.openWindow) {

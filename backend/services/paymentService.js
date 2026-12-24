@@ -218,6 +218,107 @@ const verifyWithChapaApi = async (txRef) => {
 };
 
 /**
+ * Verifies a Telebirr transaction directly against Telebirr's query API.
+ */
+const verifyWithTelebirrApi = async (txRef) => {
+  if (!isConfigured(process.env.TELEBIRR_APP_ID) || !isConfigured(process.env.TELEBIRR_APP_KEY)) {
+    throw new ApiError(503, 'Telebirr verification credentials are not configured on the server.');
+  }
+
+  const nonceStr = crypto.randomBytes(16).toString('hex');
+  const timestamp = String(Date.now());
+  const payloadToSign = {
+    appId: process.env.TELEBIRR_APP_ID,
+    nonce: nonceStr,
+    outTradeNo: txRef,
+    timestamp,
+  };
+  const canonical = Object.keys(payloadToSign)
+    .sort()
+    .map((k) => `${k}=${payloadToSign[k]}`)
+    .join('&');
+  const sign = crypto
+    .createHash('sha256')
+    .update(`${canonical}&appKey=${process.env.TELEBIRR_APP_KEY}`)
+    .digest('hex')
+    .toUpperCase();
+
+  const queryEndpoint =
+    process.env.TELEBIRR_QUERY_URL ||
+    'https://app.ethiomobilemoney.et:2121/ammapi/payment/service-openup/queryOrder';
+
+  const resp = await axios.post(
+    queryEndpoint,
+    { appid: process.env.TELEBIRR_APP_ID, sign, ussd: Buffer.from(JSON.stringify(payloadToSign)).toString('base64') },
+    { timeout: 15000 }
+  );
+
+  const data = resp.data?.data || {};
+  const status = String(data.tradeStatus || data.status || '').toUpperCase();
+  if (!['COMPLETED', 'SUCCESS'].includes(status)) {
+    throw new ApiError(402, 'Telebirr verification did not confirm a successful payment.');
+  }
+
+  return {
+    providerReference: data.transactionNo || data.outTradeNo || txRef,
+    paidAmount: data.totalAmount ? Number(data.totalAmount) : null,
+    payload: resp.data,
+  };
+};
+
+/**
+ * Verifies Telebirr webhook authenticity using RSA public key, HMAC secret, or canonical SHA-256 appKey sign.
+ */
+const verifyTelebirrWebhookSignature = (req) => {
+  const hmacSecret = process.env.TELEBIRR_WEBHOOK_SECRET;
+  const headerSig = req.headers['x-telebirr-signature'] || req.headers['telebirr-signature'];
+
+  if (hmacSecret && isConfigured(hmacSecret) && headerSig) {
+    const expected = crypto
+      .createHmac('sha256', hmacSecret)
+      .update(JSON.stringify(req.body || {}))
+      .digest('hex');
+    const a = Buffer.from(String(headerSig).trim(), 'utf8');
+    const b = Buffer.from(expected, 'utf8');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+
+  const bodySign = String(req.body?.sign || '').trim();
+  if (isConfigured(process.env.TELEBIRR_PUBLIC_KEY) && bodySign && req.body) {
+    try {
+      const signable = Object.keys(req.body)
+        .filter((k) => k !== 'sign' && k !== 'sign_type' && req.body[k] !== undefined && req.body[k] !== '')
+        .sort()
+        .map((k) => `${k}=${req.body[k]}`)
+        .join('&');
+      const verifier = crypto.createVerify('RSA-SHA256');
+      verifier.update(signable);
+      return verifier.verify(process.env.TELEBIRR_PUBLIC_KEY, bodySign, 'base64');
+    } catch {
+      return false;
+    }
+  }
+
+  if (isConfigured(process.env.TELEBIRR_APP_KEY) && bodySign && req.body) {
+    const canonical = Object.keys(req.body)
+      .filter((k) => k !== 'sign' && req.body[k] !== undefined && req.body[k] !== '')
+      .sort()
+      .map((k) => `${k}=${req.body[k]}`)
+      .join('&');
+    const expected = crypto
+      .createHash('sha256')
+      .update(`${canonical}&appKey=${process.env.TELEBIRR_APP_KEY}`)
+      .digest('hex')
+      .toUpperCase();
+    const a = Buffer.from(bodySign.toUpperCase(), 'utf8');
+    const b = Buffer.from(expected, 'utf8');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+
+  return false;
+};
+
+/**
  * Verifies Chapa webhook HMAC signature.
  */
 const verifyChapaWebhookSignature = (req) => {
@@ -538,6 +639,8 @@ module.exports = {
   initiateOrderPayment,
   verifyWithChapaApi,
   verifyChapaWebhookSignature,
+  verifyWithTelebirrApi,
+  verifyTelebirrWebhookSignature,
   confirmVerifiedPayment,
   failOrCancelPayment,
   refundOrderPayment,

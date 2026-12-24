@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { FileText, RotateCcw, Trash2 } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
-import { useRealtimeRefresh } from '../../context/SocketContext';
+import { useRealtimeRefresh, useAutoReadNotifications } from '../../context/SocketContext';
 import ReceiptModal from '../../components/ReceiptModal';
 import CompactSelect from '../../components/CompactSelect';
 
@@ -26,9 +26,13 @@ export default function AdminPaymentsPage() {
   const [error, setError] = useState('');
 
   const loadPayments = useCallback(async () => {
-    const q = statusFilter !== 'all' ? `?status=${statusFilter}` : '';
-    const res = await api.get(`/payments${q}`);
-    setPayments(res.data.data || []);
+    try {
+      const q = statusFilter !== 'all' ? `?status=${statusFilter}` : '';
+      const res = await api.get(`/payments${q}`);
+      setPayments(res.data.data || []);
+    } catch (err) {
+      setError(err.message);
+    }
   }, [statusFilter]);
 
   useEffect(() => {
@@ -36,6 +40,7 @@ export default function AdminPaymentsPage() {
   }, [loadPayments]);
 
   useRealtimeRefresh(PAYMENT_REALTIME_EVENTS, loadPayments);
+  useAutoReadNotifications({ types: ['payment_success', 'refund_update'] });
 
   const handleRefund = async (orderId) => {
     setError('');

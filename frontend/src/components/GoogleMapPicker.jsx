@@ -84,6 +84,24 @@ export default function GoogleMapPicker({
   const [mapLinkInput, setMapLinkInput] = useState('');
   const [analyzingLink, setAnalyzingLink] = useState(false);
   const [linkStatus, setLinkStatus] = useState(null); // { type: 'success' | 'error', key: string }
+  const [latInput, setLatInput] = useState(() =>
+    latitude !== undefined && latitude !== null ? String(latitude) : ''
+  );
+  const [lngInput, setLngInput] = useState(() =>
+    longitude !== undefined && longitude !== null ? String(longitude) : ''
+  );
+
+  useEffect(() => {
+    if (latitude !== undefined && latitude !== null && Number(latInput) !== Number(latitude)) {
+      setLatInput(String(latitude));
+    }
+  }, [latitude]);
+
+  useEffect(() => {
+    if (longitude !== undefined && longitude !== null && Number(lngInput) !== Number(longitude)) {
+      setLngInput(String(longitude));
+    }
+  }, [longitude]);
 
   useEffect(() => {
     onLocationChangeRef.current = onLocationChange;
@@ -618,11 +636,24 @@ export default function GoogleMapPicker({
             <input
               type="number"
               step="0.000001"
-              value={latitude}
-              onChange={(e) => onLocationChange?.({ latitude: Number(e.target.value) })}
+              value={latInput}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setLatInput(raw);
+                if (raw.trim() === '' || raw === '-' || raw === '.') return;
+                const parsed = Number(raw);
+                if (Number.isFinite(parsed) && parsed >= -90 && parsed <= 90) {
+                  onLocationChange?.({ latitude: parsed });
+                }
+              }}
               onBlur={() => {
-                if (Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))) {
-                  analyzeCoordsAndFillAddress(Number(latitude), Number(longitude));
+                const parsed = Number(latInput);
+                if (latInput.trim() === '' || !Number.isFinite(parsed) || parsed < -90 || parsed > 90) {
+                  setLatInput(String(latitude ?? 9.032));
+                  return;
+                }
+                if (Number.isFinite(Number(longitude))) {
+                  analyzeCoordsAndFillAddress(parsed, Number(longitude));
                 }
               }}
               className="input-field mt-0.5 py-1.5 text-xs tabular-nums"
@@ -633,11 +664,24 @@ export default function GoogleMapPicker({
             <input
               type="number"
               step="0.000001"
-              value={longitude}
-              onChange={(e) => onLocationChange?.({ longitude: Number(e.target.value) })}
+              value={lngInput}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setLngInput(raw);
+                if (raw.trim() === '' || raw === '-' || raw === '.') return;
+                const parsed = Number(raw);
+                if (Number.isFinite(parsed) && parsed >= -180 && parsed <= 180) {
+                  onLocationChange?.({ longitude: parsed });
+                }
+              }}
               onBlur={() => {
-                if (Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude))) {
-                  analyzeCoordsAndFillAddress(Number(latitude), Number(longitude));
+                const parsed = Number(lngInput);
+                if (lngInput.trim() === '' || !Number.isFinite(parsed) || parsed < -180 || parsed > 180) {
+                  setLngInput(String(longitude ?? 38.7469));
+                  return;
+                }
+                if (Number.isFinite(Number(latitude))) {
+                  analyzeCoordsAndFillAddress(Number(latitude), parsed);
                 }
               }}
               className="input-field mt-0.5 py-1.5 text-xs tabular-nums"

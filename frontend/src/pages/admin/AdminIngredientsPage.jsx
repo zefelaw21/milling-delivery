@@ -2,8 +2,9 @@ import { useEffect, useState, useCallback } from 'react';
 import { PackagePlus, Plus, Trash2, Edit3, AlertTriangle, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
-import { useRealtimeRefresh } from '../../context/SocketContext';
+import { useRealtimeRefresh, useAutoReadNotifications } from '../../context/SocketContext';
 import { getIngredientImageSrc } from '../../utils/productArt';
+import CompactSelect from '../../components/CompactSelect';
 
 const INVENTORY_REALTIME_EVENTS = [
   'inventory:updated',
@@ -55,6 +56,7 @@ export default function AdminIngredientsPage() {
   }, [loadData]);
 
   useRealtimeRefresh(INVENTORY_REALTIME_EVENTS, loadData);
+  useAutoReadNotifications({ types: ['low_stock_alert'] });
 
   const openAddModal = () => {
     setEditingId(null);
@@ -443,17 +445,17 @@ export default function AdminIngredientsPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <select
+              <CompactSelect
                 value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="input-field"
-              >
-                <option value="legume">{tGroup('ingredientCategories', 'legume')}</option>
-                <option value="grain">{tGroup('ingredientCategories', 'grain')}</option>
-                <option value="spice">{tGroup('ingredientCategories', 'spice')}</option>
-                <option value="seed">{tGroup('ingredientCategories', 'seed')}</option>
-                <option value="other">{tGroup('ingredientCategories', 'other')}</option>
-              </select>
+                onChange={(val) => setForm({ ...form, category: val })}
+                options={[
+                  { value: 'legume', label: tGroup('ingredientCategories', 'legume') },
+                  { value: 'grain', label: tGroup('ingredientCategories', 'grain') },
+                  { value: 'spice', label: tGroup('ingredientCategories', 'spice') },
+                  { value: 'seed', label: tGroup('ingredientCategories', 'seed') },
+                  { value: 'other', label: tGroup('ingredientCategories', 'other') },
+                ]}
+              />
               <input
                 type="text"
                 placeholder={t('originPlaceholder')}

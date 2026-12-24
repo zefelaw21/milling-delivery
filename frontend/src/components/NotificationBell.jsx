@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { Bell, BellRing, CheckCheck, Trash2, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
@@ -23,6 +24,7 @@ export default function NotificationBell() {
     sendTestPush,
   } = useSocket();
   const { t, localizedText } = useLanguage();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [confirmPurge, setConfirmPurge] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -262,7 +264,19 @@ export default function NotificationBell() {
           notifications.slice(0, 25).map((n) => (
             <div
               key={n._id}
-              onClick={() => !n.isRead && markAsRead(n._id)}
+              onClick={() => {
+                if (!n.isRead) markAsRead(n._id);
+                setOpen(false);
+                if (user?.role === 'admin') {
+                  navigate(n.type === 'low_stock_alert' ? '/admin/ingredients' : '/admin/orders');
+                } else if (user?.role === 'delivery') {
+                  navigate('/delivery');
+                } else if (n.relatedOrder) {
+                  navigate(`/orders/${n.relatedOrder}`);
+                } else {
+                  navigate('/orders');
+                }
+              }}
               className={`relative cursor-pointer px-4 py-3 pr-9 transition hover:bg-stone-50 ${
                 n.isRead ? 'opacity-75' : 'bg-wheat-50/40'
               }`}

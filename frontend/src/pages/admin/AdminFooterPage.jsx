@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Save, Trash2, Share2, Phone, MapPin } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
+import CompactSelect from '../../components/CompactSelect';
 
 const PLATFORM_OPTIONS = [
   { value: 'telegram', label: 'Telegram' },
@@ -353,24 +354,18 @@ export default function AdminFooterPage() {
                   key={idx}
                   className="grid grid-cols-1 items-center gap-2.5 rounded-2xl border border-stone-200 bg-stone-50/70 p-3 sm:grid-cols-12"
                 >
-                  <select
+                  <CompactSelect
                     value={link.platform}
-                    onChange={(e) => {
-                      const opt = PLATFORM_OPTIONS.find((o) => o.value === e.target.value);
+                    onChange={(val) => {
+                      const opt = PLATFORM_OPTIONS.find((o) => o.value === val);
                       handleLinkChange(idx, {
-                        platform: e.target.value,
-                        label: link.label || opt?.label || e.target.value,
+                        platform: val,
+                        label: link.label || opt?.label || val,
                       });
                     }}
-                    aria-label={t('platformLabel')}
-                    className="input-field py-2 text-xs sm:col-span-2"
-                  >
-                    {PLATFORM_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={PLATFORM_OPTIONS}
+                    className="sm:col-span-2"
+                  />
 
                   <input
                     type="text"

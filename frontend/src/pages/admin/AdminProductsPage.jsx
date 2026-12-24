@@ -3,6 +3,7 @@ import { Link2, Plus, Trash2, Edit3, Check, ChevronDown, ChevronUp, X } from 'lu
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { getIngredientImageSrc, getProductImageSrc } from '../../utils/productArt';
+import CompactSelect from '../../components/CompactSelect';
 
 const EMPTY_FORM = {
   name: '',
@@ -245,19 +246,18 @@ export default function AdminProductsPage() {
                   </div>
 
                   <form onSubmit={handleAssignIngredient} className="grid grid-cols-1 gap-2.5 sm:grid-cols-5">
-                    <select
-                      required
+                    <CompactSelect
                       value={linkForm.ingredientId}
-                      onChange={(e) => setLinkForm({ ...linkForm, ingredientId: e.target.value })}
-                      className="input-field sm:col-span-2"
-                    >
-                      <option value="">{t('selectIngredientPlaceholder')}</option>
-                      {ingredients.map((i) => (
-                        <option key={i._id} value={i._id}>
-                          {localizedText(i.name, i.nameAm)} ({i.pricePerKg} {t('etb')}/{t('kg')})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setLinkForm({ ...linkForm, ingredientId: val })}
+                      className="sm:col-span-2"
+                      options={[
+                        { value: '', label: t('selectIngredientPlaceholder') },
+                        ...ingredients.map((i) => ({
+                          value: i._id,
+                          label: `${localizedText(i.name, i.nameAm)} (${i.pricePerKg} ${t('etb')}/${t('kg')})`,
+                        })),
+                      ]}
+                    />
                     <input
                       type="number"
                       step="0.5"

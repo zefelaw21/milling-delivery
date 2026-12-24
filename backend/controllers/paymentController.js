@@ -3,6 +3,8 @@ const {
   initiateOrderPayment,
   verifyWithChapaApi,
   verifyChapaWebhookSignature,
+  verifyWithTelebirrApi,
+  verifyTelebirrWebhookSignature,
   confirmVerifiedPayment,
   failOrCancelPayment,
   refundOrderPayment,
@@ -87,6 +89,22 @@ const verifyPayment = asyncHandler(async (req, res) => {
     return res.json({
       success: true,
       message: 'Payment verified and order confirmed.',
+      data: result,
+    });
+  }
+
+  if (payment.provider === 'telebirr') {
+    const verified = await verifyWithTelebirrApi(txRef);
+    const result = await confirmVerifiedPayment({
+      txRef,
+      providerReference: verified.providerReference,
+      expectedAmount: verified.paidAmount,
+      verifiedBy: 'verify_api',
+      gatewayPayload: verified.payload,
+    });
+    return res.json({
+      success: true,
+      message: 'Telebirr payment verified and order confirmed.',
       data: result,
     });
   }
@@ -199,6 +217,10 @@ const chapaWebhook = asyncHandler(async (req, res) => {
  * Telebirr callback handler.
  */
 const telebirrWebhook = asyncHandler(async (req, res) => {
+  if (!verifyTelebirrWebhookSignature(req)) {
+    throw new ApiError(401, 'Invalid Telebirr webhook signature.');
+  }
+
   const { outTradeNo, tradeStatus, transactionNo, totalAmount } = req.body;
   if (!outTradeNo) {
     throw new ApiError(400, 'Missing outTradeNo.');

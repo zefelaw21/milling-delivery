@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, FileText, Package, Trash2, X } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
-import { useRealtimeRefresh } from '../../context/SocketContext';
+import { useRealtimeRefresh, useAutoReadNotifications } from '../../context/SocketContext';
 import StatusBadge from '../../components/StatusBadge';
 import ReceiptModal from '../../components/ReceiptModal';
 
@@ -23,14 +23,18 @@ export default function OrdersPage() {
   const [receiptData, setReceiptData] = useState(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [clearingBusy, setClearingBusy] = useState(false);
+  const [error, setError] = useState('');
 
   const loadOrders = useCallback(async ({ silent = false } = {}) => {
-    if (!silent) setLoading(true);
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const res = await api.get('/orders');
       setOrders(res.data.data || []);
-    } catch {
-      // Ignore silent refresh error
+    } catch (err) {
+      if (!silent) setError(err.message);
     } finally {
       if (!silent) setLoading(false);
     }
@@ -42,32 +46,54 @@ export default function OrdersPage() {
 
   const silentRefresh = useCallback(() => loadOrders({ silent: true }), [loadOrders]);
   useRealtimeRefresh(CUSTOMER_ORDERS_EVENTS, silentRefresh);
+  useAutoReadNotifications({
+    types: [
+      'payment_success',
+      'order_confirmed',
+      'preparation_started',
+      'grinding_completed',
+      'delivery_assigned',
+      'out_for_delivery',
+      'delivered',
+      'order_cancelled',
+      'refund_update',
+      'order_appeal',
+      'order_placed',
+    ],
+  });
 
   const openReceipt = async (orderId) => {
+    setError('');
     try {
       const res = await api.get(`/payments/order/${orderId}/receipt`);
       setReceiptData(res.data.data);
-    } catch {
-      // ignore if unpaid
+    } catch (err) {
+      setError(err.message);
     }
   };
 
   const handleClearSingleOrder = async (orderId) => {
+    setError('');
     setClearingBusy(true);
     try {
       await api.delete(`/orders/${orderId}`);
       setOrders((prev) => prev.filter((o) => o._id !== orderId));
+    } catch (err) {
+      setError(err.message);
     } finally {
       setClearingBusy(false);
     }
   };
 
   const handleClearAllOrders = async () => {
+    setError('');
     setClearingBusy(true);
     try {
       await api.delete('/orders/clear-all');
       setOrders([]);
       setConfirmClearAll(false);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setClearingBusy(false);
     }
@@ -96,6 +122,12 @@ export default function OrdersPage() {
           </Link>
         </div>
       </div>
+
+      {error && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+          {error}
+        </div>
+      )}
 
       {confirmClearAll && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs">

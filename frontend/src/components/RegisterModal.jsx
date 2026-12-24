@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowRight, UserPlus, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import CompactSelect from './CompactSelect';
 
 export function RegisterFormContent({ onSuccess, onLoginClick }) {
   const { register, openLoginModal } = useAuth();
@@ -111,14 +112,14 @@ export function RegisterFormContent({ onSuccess, onLoginClick }) {
             <label className="mb-1 block text-xs font-bold text-stone-600">
               {t('preferredLanguage')}
             </label>
-            <select
+            <CompactSelect
               value={form.preferredLanguage}
-              onChange={(e) => setForm({ ...form, preferredLanguage: e.target.value })}
-              className="input-field"
-            >
-              <option value="en">{t('englishOption')}</option>
-              <option value="am">{t('amharicOption')}</option>
-            </select>
+              onChange={(val) => setForm({ ...form, preferredLanguage: val })}
+              options={[
+                { value: 'en', label: t('englishOption') },
+                { value: 'am', label: t('amharicOption') },
+              ]}
+            />
           </div>
         </div>
 
@@ -142,7 +143,14 @@ export function RegisterFormContent({ onSuccess, onLoginClick }) {
 }
 
 export default function RegisterModal() {
-  const { registerModalOpen, closeRegisterModal, openLoginModal } = useAuth();
+  const {
+    registerModalOpen,
+    closeRegisterModal,
+    openLoginModal,
+    pendingRedirect,
+    loginNoticeRole,
+  } = useAuth();
+  const navigate = useNavigate();
 
   if (!registerModalOpen) return null;
 
@@ -165,10 +173,20 @@ export default function RegisterModal() {
         </button>
 
         <RegisterFormContent
-          onSuccess={() => closeRegisterModal()}
-          onLoginClick={() => {
+          onSuccess={(user) => {
+            const redirectTarget = pendingRedirect;
+            const expectedRole = loginNoticeRole;
             closeRegisterModal();
-            openLoginModal();
+            if (redirectTarget && (!expectedRole || user?.role === expectedRole)) {
+              const cleaned = redirectTarget.replace(/([?&])forRole=[^&]+&?/, '$1').replace(/[?&]$/, '');
+              navigate(cleaned || '/');
+            }
+          }}
+          onLoginClick={() => {
+            const redirectTarget = pendingRedirect;
+            const expectedRole = loginNoticeRole;
+            closeRegisterModal();
+            openLoginModal({ redirectTo: redirectTarget, noticeRole: expectedRole });
           }}
         />
       </div>

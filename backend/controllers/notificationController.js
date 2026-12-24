@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const { Notification, User } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -51,6 +52,47 @@ const markAllAsRead = asyncHandler(async (req, res) => {
     { isRead: true, readAt: new Date() }
   );
   res.json({ success: true, message: 'All notifications marked as read.' });
+});
+
+/**
+ * PATCH /api/v1/notifications/read-matching
+ * Marks unread notifications matching a specific notifId, orderId, ingredientId, or types as read.
+ */
+const markMatchingAsRead = asyncHandler(async (req, res) => {
+  const { notifId, orderId, ingredientId, types } = req.body || {};
+  const orConditions = [];
+
+  if (notifId && mongoose.isValidObjectId(notifId)) {
+    orConditions.push({ _id: notifId });
+  }
+  if (orderId && mongoose.isValidObjectId(orderId)) {
+    orConditions.push({ relatedOrder: orderId });
+  }
+  if (ingredientId && mongoose.isValidObjectId(ingredientId)) {
+    orConditions.push({ relatedIngredient: ingredientId });
+  }
+  if (Array.isArray(types) && types.length > 0) {
+    orConditions.push({ type: { $in: types.map(String) } });
+  }
+
+  if (orConditions.length > 0) {
+    const filter = {
+      recipient: req.user._id,
+      isRead: false,
+      ...(orConditions.length === 1 ? orConditions[0] : { $or: orConditions }),
+    };
+    await Notification.updateMany(filter, { isRead: true, readAt: new Date() });
+  }
+
+  const unreadCount = await Notification.countDocuments({
+    recipient: req.user._id,
+    isRead: false,
+  });
+
+  res.json({
+    success: true,
+    unreadCount,
+  });
 });
 
 /**
@@ -223,6 +265,7 @@ module.exports = {
   listMyNotifications,
   markAsRead,
   markAllAsRead,
+  markMatchingAsRead,
   deleteNotification,
   clearMyNotifications,
   purgeAllNotifications,

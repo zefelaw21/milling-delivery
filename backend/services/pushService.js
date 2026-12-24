@@ -63,18 +63,22 @@ const getVapidPublicKey = async () => {
 };
 
 const resolveNotificationTargetUrl = (userRole, notifDoc) => {
-  const roleTag = userRole ? `forRole=${encodeURIComponent(userRole)}` : '';
+  const params = [];
+  if (userRole) params.push(`forRole=${encodeURIComponent(userRole)}`);
+  if (notifDoc?._id) params.push(`notifId=${encodeURIComponent(String(notifDoc._id))}`);
+  const query = params.join('&');
+
   if (userRole === 'admin') {
     const base = notifDoc.type === 'low_stock_alert' ? '/admin/ingredients' : '/admin/orders';
-    return `${base}?${roleTag}`;
+    return `${base}?${query}`;
   }
   if (userRole === 'delivery') {
-    return `/delivery?${roleTag}`;
+    return `/delivery?${query}`;
   }
   if (notifDoc.relatedOrder) {
-    return `/orders/${notifDoc.relatedOrder.toString()}?${roleTag}`;
+    return `/orders/${notifDoc.relatedOrder.toString()}?${query}`;
   }
-  return `/orders?${roleTag}`;
+  return `/orders?${query}`;
 };
 
 /**

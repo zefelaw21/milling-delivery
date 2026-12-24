@@ -41,7 +41,11 @@ export function AuthProvider({ children }) {
     setLoginModalOpen(false);
     setRegisterModalOpen(true);
   }, []);
-  const closeRegisterModal = useCallback(() => setRegisterModalOpen(false), []);
+  const closeRegisterModal = useCallback(() => {
+    setRegisterModalOpen(false);
+    setPendingRedirect('');
+    setLoginNoticeRole('');
+  }, []);
 
   const persistSession = useCallback((nextToken, nextUser) => {
     localStorage.setItem('mill_token', nextToken);
@@ -98,6 +102,16 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refreshProfile();
   }, [refreshProfile]);
+
+  useEffect(() => {
+    const onLangChanged = (e) => {
+      const nextLang = e?.detail?.preferredLanguage;
+      if (!nextLang) return;
+      setUser((prev) => (prev ? { ...prev, preferredLanguage: nextLang } : prev));
+    };
+    window.addEventListener('mill:language_changed', onLangChanged);
+    return () => window.removeEventListener('mill:language_changed', onLangChanged);
+  }, []);
 
   const login = async (credentials) => {
     const res = await api.post('/auth/login', credentials);
