@@ -84,7 +84,7 @@ export default function App() {
                   <Route
                     path="/profile"
                     element={
-                      <ProtectedRoute>
+                      <ProtectedRoute roles={['customer']}>
                         <ProfilePage />
                       </ProtectedRoute>
                     }

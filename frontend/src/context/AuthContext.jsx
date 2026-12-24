@@ -74,6 +74,7 @@ export function AuthProvider({ children }) {
       setPendingRedirect('');
       setLoginNoticeRole('');
       setLoginNoticeUserId('');
+      window.dispatchEvent(new Event('mill:logged_out'));
     }
     localStorage.removeItem('mill_token');
     localStorage.removeItem('mill_user');

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -17,6 +17,23 @@ export default function ProfilePage() {
   });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setForm({
+      fullName: user?.fullName || '',
+      phone: user?.phone || '',
+      preferredLanguage: user?.preferredLanguage || 'en',
+      streetDetails: user?.defaultAddress?.streetDetails || '',
+    });
+    setMessage('');
+    setError('');
+  }, [
+    user?._id,
+    user?.fullName,
+    user?.phone,
+    user?.preferredLanguage,
+    user?.defaultAddress?.streetDetails,
+  ]);
 
   const handleSave = async (e) => {
     e.preventDefault();

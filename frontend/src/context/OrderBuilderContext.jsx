@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 
 const OrderBuilderContext = createContext(null);
 
@@ -72,6 +72,23 @@ export function OrderBuilderProvider({ children }) {
     setPreparationCodes([]);
     setCustomerNotes('');
   };
+
+  useEffect(() => {
+    const onLoggedOut = () => {
+      setSelectedProduct(null);
+      setSelectedItems([]);
+      setGrindingServiceId('');
+      setPreparationCodes([]);
+      setCustomerNotes('');
+      setDeliveryLocation((prev) => ({
+        ...prev,
+        additionalDetails: '',
+        contactPhone: '',
+      }));
+    };
+    window.addEventListener('mill:logged_out', onLoggedOut);
+    return () => window.removeEventListener('mill:logged_out', onLoggedOut);
+  }, []);
 
   const totalQuantityKg = Number(
     selectedItems.reduce((sum, it) => sum + Number(it.quantityKg || 0), 0).toFixed(2)

@@ -159,7 +159,7 @@ export function SocketProvider({ children }) {
   }, [isAuthenticated, pushPermission, registerWebPush]);
 
   const fetchNotifications = useCallback(async () => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !user?._id) {
       setNotifications([]);
       setUnreadCount(0);
       return;
@@ -171,9 +171,11 @@ export function SocketProvider({ children }) {
     } catch {
       // Ignore silent background notification refresh failure
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?._id]);
 
   useEffect(() => {
+    setNotifications([]);
+    setUnreadCount(0);
     fetchNotifications();
   }, [fetchNotifications]);
 
